@@ -13,14 +13,9 @@
 		return node;
 	};
 
-	// The label is hidden when the sidebar is collapsed, so the title names the row too.
-	const row = (tag, emoji, text, props = {}) =>
-		el(
-			tag,
-			{ title: text, ...props },
-			el("span", { className: "pg-emoji", ariaHidden: "true", textContent: emoji }),
-			el("span", { className: "pg-label", textContent: text })
-		);
+	const svg = (paths) =>
+		`<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+	const HEART = '<path d="M8 13.6 2.9 8.5a3.2 3.2 0 0 1 4.6-4.6l.5.5.5-.5a3.2 3.2 0 0 1 4.6 4.6z"/>';
 
 	const goTo = (path) => ({
 		href: path,
@@ -50,44 +45,89 @@
 		}
 	}
 
-	// Reloads each time it is opened, so new playlists show up.
-	function folder(emoji, title, kind, keep = () => true) {
-		const key = `pg-open:${title}`;
-		const list = el("div");
-		const box = el("details", { open: localStorage.getItem(key) === "1" }, row("summary", emoji, title), list);
-		box.firstChild.onclick = (event) => {
-			if (!nav.classList.contains("pg-collapsed")) return;
-			event.preventDefault();
-			box.open = true;
-			sidebarButton.click();
+	const imageUrl = (url = "") =>
+		url
+			.replace("spotify:image:", "https://i.scdn.co/image/")
+			.replace(/^spotify:mosaic:(.+)/, (_, ids) => `https://mosaic.scdn.co/300/${ids.replaceAll(":", "")}`);
+
+	// The label is hidden when the sidebar is collapsed, so the title names the row too.
+	const shelfItem = (name, path, className, icon, image) => {
+		const cover = el("i", { className: "pg-cover", innerHTML: svg(icon) });
+		if (image) cover.append(el("img", { alt: "", loading: "lazy", src: imageUrl(image), onerror: ({ target }) => target.remove() }));
+		return el("a", { className, title: name, ...goTo(path) }, cover, el("b", { textContent: name }));
+	};
+
+	const SHELVES = [
+		{ label: "Mine", name: "My playlists", kind: "playlist", keep: (item) => item.isOwnedBySelf },
+		{ label: "Liked", name: "Liked playlists", kind: "playlist", keep: (item) => !item.isOwnedBySelf },
+		{ label: "Podcasts", name: "Podcasts", kind: "show", keep: () => true },
+	];
+	let shelf = SHELVES.find(({ label }) => label === localStorage.getItem("pg-shelf")) ?? SHELVES[0];
+	let shownItems;
+	const list = el("div", { className: "pg-list" });
+
+	async function drawShelf() {
+		const { name, kind, keep } = shelf;
+		const show = (key, nodes) => {
+			if (name !== shelf.name || key === shownItems) return; // switched while loading, or nothing changed
+			shownItems = key;
+			list.replaceChildren(...nodes());
+			list.ariaLabel = name;
+			markActive();
 		};
-		box.ontoggle = async () => {
-			localStorage.setItem(key, box.open ? "1" : "0");
-			if (!box.open) return;
-			try {
-				const items = (await fetchLibrary(kind)).filter(keep);
-				list.replaceChildren(
-					...(items.length
-						? items.map((item) =>
-								el("a", { title: item.name, textContent: item.name, ...goTo(`/${kind}/${item.uri.split(":").pop()}`) })
+		try {
+			const items = (await fetchLibrary(kind)).filter(keep);
+			show(JSON.stringify([name, items.map((item) => [item.uri, item.name, item.images?.[0]?.url])]), () =>
+				items.length
+					? items.map((item) =>
+							shelfItem(
+								item.name,
+								`/${kind}/${item.uri.split(":").pop()}`,
+								"pg-item",
+								'<circle cx="5" cy="12" r="2"/><path d="M7 12V3l6-1v8.5"/><circle cx="11" cy="10.5" r="2"/>',
+								item.images?.[0]?.url
 							)
-						: [el("p", { textContent: "Nothing here yet" })])
-				);
-				markActive();
-			} catch (error) {
-				console.error("[PaperGlass]", error);
-				list.replaceChildren(el("p", { textContent: "Couldn't load" }));
-			}
-		};
-		return box;
+						)
+					: [el("p", { textContent: "Nothing here yet" })]
+			);
+		} catch (error) {
+			console.error("[PaperGlass]", error);
+			show(`${name} failed`, () => [el("p", { textContent: "Couldn't load" })]);
+		}
 	}
+
+	const shelfSwitch = el(
+		"div",
+		{ className: "pg-switch", ariaLabel: "Show" },
+		...SHELVES.map((option) =>
+			el(
+				"label",
+				{ title: option.name },
+				el("input", {
+					type: "radio",
+					name: "pg-shelf",
+					ariaLabel: option.name,
+					checked: option === shelf,
+					onchange: () => {
+						shelf = option;
+						localStorage.setItem("pg-shelf", option.label);
+						list.scrollTop = 0;
+						drawShelf();
+					},
+				}),
+				el("span", { textContent: option.label })
+			)
+		)
+	);
+	shelfSwitch.setAttribute("role", "radiogroup");
+	list.setAttribute("role", "group");
 
 	// Buttons whose icon and name follow a remembered on/off class.
 	const switchButton = (host, name, className, icon, label, after = () => {}) => {
 		const button = el("button", { type: "button", className });
 		const draw = () => {
 			const on = host().classList.contains(name);
-			button.innerHTML = `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon(on)}</svg>`;
+			button.innerHTML = svg(icon(on));
 			button.title = button.ariaLabel = label(on);
 		};
 		button.onclick = () => {
@@ -111,17 +151,14 @@
 		(dark) => (dark ? "Switch to light theme" : "Switch to dark theme")
 	);
 
+	const navBar = el("div", { className: "pg-bar" }, el("h2", { textContent: "Library" }));
 	const nav = el(
 		"nav",
 		{ id: "pg-nav", ariaLabel: "Library" },
-		el(
-			"div",
-			{},
-			row("a", "❤️", "Liked Songs", { className: "pg-top", ...goTo("/collection/tracks") }),
-			folder("📁", "My playlists", "playlist", (item) => item.isOwnedBySelf),
-			folder("💿", "Liked playlists", "playlist", (item) => !item.isOwnedBySelf),
-			folder("🎙️", "Podcasts", "show")
-		)
+		navBar,
+		shelfItem("Liked Songs", "/collection/tracks", "pg-item pg-liked", HEART),
+		shelfSwitch,
+		list
 	);
 	const sidebarButton = switchButton(
 		() => nav,
@@ -130,7 +167,7 @@
 		() => '<rect x="1.5" y="2.5" width="13" height="11" rx="2.5"/><path d="M6 2.5v11"/>',
 		(collapsed) => (collapsed ? "Expand sidebar" : "Collapse sidebar")
 	);
-	nav.prepend(sidebarButton);
+	navBar.append(sidebarButton);
 
 	const now = el("header");
 	const lyrics = el("div", { className: "pg-lyrics", tabIndex: 0, ariaLabel: "Lyrics" });
@@ -156,7 +193,7 @@
 			{ className: "pg-track", ...props },
 			el("img", {
 				alt: "",
-				src: (item.images?.[0]?.url ?? item.album?.images?.[0]?.url ?? "").replace("spotify:image:", "https://i.scdn.co/image/"),
+				src: imageUrl(item.images?.[0]?.url ?? item.album?.images?.[0]?.url),
 			}),
 			el(
 				"div",
@@ -345,7 +382,69 @@
 		Spicetify.Platform.ConnectAPI?.updateListOfDevices().catch(console.error);
 	});
 
+	// Spotify's + opens the playlist picker once a song is in any playlist. A heart takes its place: one click, Liked Songs only.
+	const SAVE_BUTTONS = ".main-trackList-curationButton, .main-nowPlayingWidget-actionButtonWrapper button[aria-checked]";
+
+	// Rows don't carry their song in the page, so read it from React. React keeps two copies of each node; only the live one is current.
+	const liveFiber = (fiber) => {
+		if (!fiber.return) return fiber.stateNode?.current;
+		let child = liveFiber(fiber.return)?.child;
+		while (child && child !== fiber && child !== fiber.alternate) child = child.sibling;
+		return child;
+	};
+	const songOf = (button) => {
+		let fiber = button[Object.keys(button).find((key) => key.startsWith("__reactFiber$"))];
+		while (fiber && typeof fiber.memoizedProps?.uri !== "string") fiber = fiber.return;
+		const uri = fiber && liveFiber(fiber)?.memoizedProps.uri;
+		return uri?.startsWith("spotify:track:") ? uri : undefined;
+	};
+
+	async function toggleLike(event) {
+		event.stopPropagation(); // or the row takes the click too
+		const { uri } = event.currentTarget;
+		const liked = LibraryAPI.containsSync(uri);
+		try {
+			const saving = LibraryAPI[liked ? "remove" : "add"]({ uris: [uri] });
+			drawHearts();
+			await saving;
+		} catch (error) {
+			console.error("[PaperGlass]", error);
+			Spicetify.showNotification("Couldn't update Liked Songs", true);
+		}
+		drawHearts();
+	}
+
+	function drawHearts() {
+		for (const heart of document.querySelectorAll(".pg-heart")) {
+			if (!heart.nextElementSibling?.matches(SAVE_BUTTONS)) heart.remove();
+		}
+		const unchecked = new Set();
+		for (const button of document.querySelectorAll(SAVE_BUTTONS)) {
+			const uri = songOf(button);
+			let heart = button.previousElementSibling;
+			if (!heart?.classList.contains("pg-heart")) heart = undefined;
+			if (!uri) {
+				heart?.remove(); // podcasts and the like keep Spotify's own button
+				continue;
+			}
+			if (!heart) {
+				heart = el("button", { type: "button", className: "pg-icon pg-heart", innerHTML: svg(HEART), onclick: toggleLike });
+				heart.ondblclick = (event) => event.stopPropagation(); // a double click on a row plays it
+				button.before(heart);
+			}
+			if (heart.uri !== uri) unchecked.add((heart.uri = uri));
+			const liked = !!LibraryAPI.containsSync(uri);
+			heart.tabIndex = button.tabIndex;
+			heart.ariaPressed = String(liked);
+			heart.ariaLabel = "Liked";
+			heart.title = liked ? "Remove from Liked Songs" : "Add to Liked Songs";
+		}
+		if (unchecked.size) LibraryAPI.contains(...unchecked).then(drawHearts, (error) => console.error("[PaperGlass]", error));
+	}
+	LibraryAPI.getEvents().addListener("operation_complete", drawHearts);
+
 	// Spotify can rebuild its layout, so put ours back when that happens.
+	let drawing;
 	const mount = () => {
 		for (const [selector, node] of [
 			[".Root__nav-bar", nav],
@@ -357,10 +456,19 @@
 			const parent = document.querySelector(selector);
 			if (parent && node.parentElement !== parent) parent.append(node);
 		}
+		drawing ??= requestAnimationFrame(() => {
+			drawing = undefined;
+			drawHearts();
+		});
 	};
-	new MutationObserver(mount).observe(document.body, { childList: true, subtree: true });
+	// characterData: Spotify swaps a song's text in place when the song changes.
+	new MutationObserver(mount).observe(document.body, { childList: true, characterData: true, subtree: true });
 	mount();
-	History.listen(markActive);
+	History.listen(() => {
+		markActive();
+		drawShelf(); // picks up new playlists
+	});
+	drawShelf();
 	markActive();
 
 	while (!Spicetify.Player?.origin?._events || !Spicetify.CosmosAsync) {

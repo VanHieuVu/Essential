@@ -7,6 +7,7 @@
 	--pg-blur: blur(28px) saturate(180%);
 	--pg-rim: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.3);
 	--pg-shadow: 0 10px 34px rgba(var(--spice-rgb-shadow), 0.14), 0 1px 3px rgba(var(--spice-rgb-shadow), 0.1);
+	--pg-thumb: #fbf8f2;
 	--encore-body-font-stack: -apple-system, "SF Pro Text", sans-serif !important;
 	--encore-title-font-stack: -apple-system, "SF Pro Display", sans-serif !important;
 	--encore-variable-font-stack: -apple-system, "SF Pro Display", sans-serif !important;
@@ -54,6 +55,7 @@
 	--pg-menu: rgba(48, 43, 39, 0.9);
 	--pg-rim: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
 	--pg-shadow: 0 10px 34px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.3);
+	--pg-thumb: #544d46;
 }
 
 .encore-layout-themes {
@@ -137,11 +139,11 @@
 
 /* theme.js adds #pg-nav; without it Spotify's own library stays visible. */
 .Root__nav-bar:has(#pg-nav) {
-	width: 190px !important;
+	width: 224px !important;
 }
 
 .Root__nav-bar:has(#pg-nav.pg-collapsed) {
-	width: 52px !important;
+	width: 56px !important;
 }
 
 .Root__nav-bar:has(#pg-nav) > :not(#pg-nav) {
@@ -153,100 +155,205 @@
 	min-height: 0;
 	display: flex;
 	flex-direction: column;
-	gap: 2px;
-	padding: 12px 8px 8px;
+	box-sizing: border-box;
+	padding: 10px;
+	color: var(--spice-text);
 	font-size: 13px;
 }
 
-#pg-nav > .pg-icon {
-	align-self: flex-end;
-	margin: -4px 4px 4px;
+#pg-nav .pg-bar {
+	flex: none;
+	align-items: center;
+	margin: 0 -2px 8px 4px;
 }
 
-#pg-nav.pg-collapsed > .pg-icon {
-	align-self: center;
-}
-
-#pg-nav > div {
-	flex: 1;
-	min-height: 0;
-	overflow-y: auto;
-}
-
-#pg-nav :is(a, summary, p) {
-	display: block;
-	box-sizing: border-box;
-	width: 100%;
+#pg-nav h2 {
 	margin: 0;
-	padding: 6px 10px;
-	overflow: hidden;
-	border: 0;
-	border-radius: 8px;
-	background: none;
-	color: var(--spice-subtext);
-	font: inherit;
-	text-align: start;
+	font-size: 15px;
+	font-weight: 700;
+	letter-spacing: -0.01em;
+}
+
+.pg-item {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	box-sizing: border-box;
+	height: 40px;
+	padding: 4px;
+	border-radius: 10px;
+	color: inherit;
 	text-decoration: none;
+}
+
+.pg-item:hover {
+	background: rgba(var(--spice-rgb-text), 0.07);
+	text-decoration: none;
+}
+
+.pg-item[aria-current] {
+	background: rgba(var(--spice-rgb-button), 0.16);
+}
+
+.pg-item b {
+	min-width: 0;
+	overflow: hidden;
+	font-weight: 500;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	cursor: pointer;
 }
 
-#pg-nav p {
-	cursor: default;
+/* The icon shows until the picture has loaded, and when there is none. */
+.pg-cover {
+	position: relative;
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	overflow: hidden;
+	border-radius: 6px;
+	background: var(--spice-tab-active);
+	color: var(--spice-subtext);
 }
 
-#pg-nav :is(summary, .pg-top) {
-	color: var(--spice-text);
+.pg-cover img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.pg-liked {
+	flex: none;
+	height: 64px;
+	border-radius: 14px;
+}
+
+.pg-liked b {
+	font-size: 14px;
 	font-weight: 600;
 }
 
-#pg-nav summary::after {
-	content: "›";
-	float: inline-end;
+.pg-liked .pg-cover {
+	width: 56px;
+	height: 56px;
+	border-radius: 10px;
+	background: linear-gradient(150deg, #b4583f, #7e2a1c);
+	color: #fbf3ea;
 }
 
-#pg-nav details[open] > summary::after {
-	rotate: 90deg;
+.pg-liked svg {
+	width: 24px;
+	height: 24px;
 }
 
-#pg-nav details > :not(summary) {
-	padding-inline-start: 26px;
+.pg-switch {
+	flex: none;
+	display: flex;
+	height: 28px;
+	box-sizing: border-box;
+	margin: 10px 4px 8px;
+	padding: 2px;
+	border-radius: 8px;
+	background: rgba(var(--spice-rgb-text), 0.08);
 }
 
-#pg-nav .pg-emoji {
-	display: inline-block;
-	width: 20px;
-	margin-inline-end: 6px;
+.pg-switch label {
+	position: relative;
+	flex: 1 1 0;
+}
+
+.pg-switch input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+}
+
+.pg-switch span {
+	display: block;
+	border-radius: 6px;
+	color: var(--spice-subtext);
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 24px;
 	text-align: center;
 }
 
-.pg-collapsed :is(.pg-label, details > :not(summary)),
-.pg-collapsed summary::after {
+.pg-switch input:checked + span {
+	background: var(--pg-thumb);
+	color: var(--spice-text);
+	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14), 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+}
+
+.pg-list {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	scrollbar-width: none;
+}
+
+.pg-list p {
+	margin: 0;
+	padding: 6px 4px;
+	color: var(--spice-subtext);
+}
+
+/* Collapsed: a strip of covers, like the right panel. */
+.pg-collapsed :is(h2, .pg-switch, .pg-item b, .pg-list p) {
+	display: none;
+}
+
+#pg-nav.pg-collapsed {
+	align-items: center;
+	padding: 10px 4px;
+}
+
+#pg-nav.pg-collapsed .pg-bar {
+	margin: 0 0 6px;
+}
+
+.pg-collapsed .pg-liked {
+	height: 48px;
+}
+
+.pg-collapsed .pg-liked .pg-cover {
+	width: 40px;
+	height: 40px;
+}
+
+.pg-collapsed .pg-list {
+	margin-top: 8px;
+	padding-top: 8px;
+	border-top: 1px solid rgba(var(--spice-rgb-text), 0.16);
+}
+
+:is(#pg-nav :focus-visible, .pg-switch input:focus-visible + span) {
+	outline: 2px solid var(--spice-button);
+	outline-offset: -2px;
+}
+
+/* ---- One-click like: the heart stands in for Spotify's + ---- */
+
+.pg-heart + button {
 	display: none !important;
 }
 
-#pg-nav.pg-collapsed :is(a, summary) {
-	padding-inline: 8px;
-	text-overflow: clip;
-}
-
-#pg-nav.pg-collapsed .pg-emoji {
-	margin: 0;
-}
-
-#pg-nav :is(a, summary):hover {
-	background: rgba(var(--spice-rgb-text), 0.07);
-}
-
-#pg-nav a[aria-current] {
-	background: rgba(var(--spice-rgb-button), 0.16);
+.pg-heart[aria-pressed="true"] {
 	color: var(--spice-button-active);
 }
 
-#pg-nav :focus-visible {
-	outline: 2px solid var(--spice-button);
-	outline-offset: -2px;
+.pg-heart[aria-pressed="true"] svg {
+	fill: currentColor;
+}
+
+.main-trackList-trackListRow:not(:hover, :focus-within) .pg-heart[aria-pressed="false"] {
+	opacity: 0;
 }
 
 /* Right side. Spotify draws every panel in one slot; the hashed class (1.3.14) only exists
@@ -603,12 +710,6 @@ button.pg-track:hover {
 	margin-bottom: 0;
 }
 
-@container pg-player (max-width: 660px) {
-	.main-nowPlayingWidget-actionButtonWrapper {
-		display: none;
-	}
-}
-
 @container pg-player (max-width: 540px) {
 	.main-nowPlayingBar-volumeBar {
 		display: none;
@@ -772,7 +873,7 @@ button.pg-track:hover {
 	display: none;
 }
 
-.pg-panel-closed .pg-bar {
+.pg-panel-closed #pg-panel .pg-bar {
 	justify-content: center;
 	margin: 0;
 }
