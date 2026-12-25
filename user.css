@@ -1,0 +1,822 @@
+/* PaperGlass: Paper light palette, Apple Music layout, Liquid Glass surfaces */
+
+:root {
+	--pg-radius: 18px;
+	--pg-glass: rgba(246, 241, 232, 0.66);
+	--pg-menu: rgba(246, 241, 232, 0.86);
+	--pg-blur: blur(28px) saturate(180%);
+	--pg-rim: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+	--pg-shadow: 0 10px 34px rgba(var(--spice-rgb-shadow), 0.14), 0 1px 3px rgba(var(--spice-rgb-shadow), 0.1);
+	--encore-body-font-stack: -apple-system, "SF Pro Text", sans-serif !important;
+	--encore-title-font-stack: -apple-system, "SF Pro Display", sans-serif !important;
+	--encore-variable-font-stack: -apple-system, "SF Pro Display", sans-serif !important;
+}
+
+/* Night palette. The switch in theme.js toggles the class. */
+:root.pg-dark {
+	--spice-text: #ece5db;
+	--spice-rgb-text: 236, 229, 219;
+	--spice-subtext: #aca398;
+	--spice-rgb-subtext: 172, 163, 152;
+	--spice-main: #1c1a18;
+	--spice-rgb-main: 28, 26, 24;
+	--spice-main-elevated: #272421;
+	--spice-rgb-main-elevated: 39, 36, 33;
+	--spice-highlight: #252220;
+	--spice-rgb-highlight: 37, 34, 32;
+	--spice-highlight-elevated: #312d29;
+	--spice-rgb-highlight-elevated: 49, 45, 41;
+	--spice-sidebar: #141211;
+	--spice-rgb-sidebar: 20, 18, 17;
+	--spice-player: #272421;
+	--spice-rgb-player: 39, 36, 33;
+	--spice-card: #2b2724;
+	--spice-rgb-card: 43, 39, 36;
+	--spice-shadow: #000000;
+	--spice-rgb-shadow: 0, 0, 0;
+	--spice-selected-row: #aca398;
+	--spice-rgb-selected-row: 172, 163, 152;
+	--spice-button: #c24a35;
+	--spice-rgb-button: 194, 74, 53;
+	--spice-button-active: #ea8570;
+	--spice-rgb-button-active: 234, 133, 112;
+	--spice-button-disabled: #4a443e;
+	--spice-rgb-button-disabled: 74, 68, 62;
+	--spice-tab-active: #38332e;
+	--spice-rgb-tab-active: 56, 51, 46;
+	--spice-notification: #c24a35;
+	--spice-rgb-notification: 194, 74, 53;
+	--spice-notification-error: #c24a35;
+	--spice-rgb-notification-error: 194, 74, 53;
+	--spice-misc: #8a8177;
+	--spice-rgb-misc: 138, 129, 119;
+	--pg-glass: rgba(52, 47, 43, 0.62);
+	--pg-menu: rgba(48, 43, 39, 0.9);
+	--pg-rim: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+	--pg-shadow: 0 10px 34px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.encore-layout-themes {
+	/* One step down from Spotify's text scale. */
+	--encore-text-size-smaller: 0.75rem !important;
+	--encore-text-size-base: 0.8125rem !important;
+	--encore-text-size-large: 0.9375rem !important;
+	--encore-text-size-larger: 1.0625rem !important;
+	--encore-text-size-larger-2: 1.25rem !important;
+	--encore-text-size-larger-3: 1.625rem !important;
+	--encore-text-size-larger-4: 2rem !important;
+	--encore-text-size-larger-5: 2.5rem !important;
+	--encore-corner-radius-base: 8px !important;
+	--encore-corner-radius-larger: 10px !important;
+	--encore-corner-radius-larger-2: 12px !important;
+}
+
+/* ---- Colors Spotify hardcodes for dark mode ---- */
+
+.encore-dark-theme,
+.encore-dark-theme .encore-base-set {
+	color-scheme: light !important;
+	--background-elevated-press: var(--spice-tab-active) !important;
+	--background-tinted-base: rgba(var(--spice-rgb-text), 0.06) !important;
+	--background-tinted-highlight: rgba(var(--spice-rgb-text), 0.09) !important;
+	--background-tinted-press: rgba(var(--spice-rgb-text), 0.13) !important;
+	--essential-subdued: var(--spice-misc) !important;
+	--decorative-subdued: var(--spice-tab-active) !important;
+}
+
+.pg-dark.encore-dark-theme,
+.pg-dark.encore-dark-theme .encore-base-set {
+	color-scheme: dark !important;
+}
+
+.encore-dark-theme .encore-bright-accent-set {
+	--background-base: var(--spice-button) !important;
+	--background-highlight: var(--spice-button-active) !important;
+	--background-press: var(--spice-button-active) !important;
+	--background-elevated-base: var(--spice-button) !important;
+	--background-elevated-highlight: var(--spice-button-active) !important;
+	--text-base: #fff !important;
+	--essential-base: #fff !important;
+}
+
+/* Spicetify maps white to the text color, so text over artwork would turn dark. */
+.encore-dark-theme .encore-over-media-set {
+	--text-base: #fff !important;
+	--text-subdued: rgba(255, 255, 255, 0.8) !important;
+	--text-bright-accent: #fff !important;
+	--essential-base: #fff !important;
+	--essential-subdued: rgba(255, 255, 255, 0.7) !important;
+	--essential-bright-accent: #fff !important;
+	--decorative-base: #fff !important;
+}
+
+/* ---- Layout: glass panels on a soft backdrop ---- */
+
+.Root__top-container {
+	padding-bottom: 0;
+	background:
+		radial-gradient(60% 70% at 0% 100%, rgba(var(--spice-rgb-button), 0.14), transparent 70%),
+		radial-gradient(50% 60% at 100% 0%, rgba(240, 170, 110, 0.16), transparent 70%),
+		var(--spice-sidebar);
+}
+
+.Root__globalNav {
+	background: transparent;
+}
+
+.Root__nav-bar,
+.Root__right-sidebar > * {
+	border-radius: var(--pg-radius);
+}
+
+.Root__nav-bar {
+	background: var(--pg-glass);
+	box-shadow: var(--pg-rim), var(--pg-shadow);
+	overflow: hidden;
+}
+
+/* theme.js adds #pg-nav; without it Spotify's own library stays visible. */
+.Root__nav-bar:has(#pg-nav) {
+	width: 190px !important;
+}
+
+.Root__nav-bar:has(#pg-nav.pg-collapsed) {
+	width: 52px !important;
+}
+
+.Root__nav-bar:has(#pg-nav) > :not(#pg-nav) {
+	display: none;
+}
+
+#pg-nav {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 12px 8px 8px;
+	font-size: 13px;
+}
+
+#pg-nav > .pg-icon {
+	align-self: flex-end;
+	margin: -4px 4px 4px;
+}
+
+#pg-nav.pg-collapsed > .pg-icon {
+	align-self: center;
+}
+
+#pg-nav > div {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+}
+
+#pg-nav :is(a, summary, p) {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	margin: 0;
+	padding: 6px 10px;
+	overflow: hidden;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	color: var(--spice-subtext);
+	font: inherit;
+	text-align: start;
+	text-decoration: none;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+#pg-nav p {
+	cursor: default;
+}
+
+#pg-nav :is(summary, .pg-top) {
+	color: var(--spice-text);
+	font-weight: 600;
+}
+
+#pg-nav summary::after {
+	content: "›";
+	float: inline-end;
+}
+
+#pg-nav details[open] > summary::after {
+	rotate: 90deg;
+}
+
+#pg-nav details > :not(summary) {
+	padding-inline-start: 26px;
+}
+
+#pg-nav .pg-emoji {
+	display: inline-block;
+	width: 20px;
+	margin-inline-end: 6px;
+	text-align: center;
+}
+
+.pg-collapsed :is(.pg-label, details > :not(summary)),
+.pg-collapsed summary::after {
+	display: none !important;
+}
+
+#pg-nav.pg-collapsed :is(a, summary) {
+	padding-inline: 8px;
+	text-overflow: clip;
+}
+
+#pg-nav.pg-collapsed .pg-emoji {
+	margin: 0;
+}
+
+#pg-nav :is(a, summary):hover {
+	background: rgba(var(--spice-rgb-text), 0.07);
+}
+
+#pg-nav a[aria-current] {
+	background: rgba(var(--spice-rgb-button), 0.16);
+	color: var(--spice-button-active);
+}
+
+#pg-nav :focus-visible {
+	outline: 2px solid var(--spice-button);
+	outline-offset: -2px;
+}
+
+/* Right side. Spotify draws every panel in one slot; the hashed class (1.3.14) only exists
+   while the queue, devices or a similar panel is open, so Now Playing alone stays hidden. */
+.Root__right-sidebar:not(:has(.kZoNS_e7FIElxakwzOff)),
+.Root__top-container:has(.kZoNS_e7FIElxakwzOff) #pg-panel,
+#pg-panel[hidden] {
+	display: none;
+}
+
+#pg-panel {
+	grid-area: right-sidebar;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	box-sizing: border-box;
+	width: 260px;
+	min-height: 0;
+	padding: 14px;
+	border-radius: var(--pg-radius);
+	background: var(--pg-glass);
+	box-shadow: var(--pg-rim), var(--pg-shadow);
+	font-size: 13px;
+}
+
+.pg-track {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 4px 0;
+}
+
+.pg-track img {
+	flex: none;
+	width: 32px;
+	height: 32px;
+	border-radius: 6px;
+	background: var(--spice-tab-active);
+	object-fit: cover;
+}
+
+#pg-panel header img {
+	width: 56px;
+	height: 56px;
+	border-radius: 10px;
+}
+
+.pg-track div {
+	min-width: 0;
+}
+
+.pg-track :is(b, span) {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.pg-track b {
+	font-weight: 600;
+}
+
+.pg-track span {
+	color: var(--spice-subtext);
+	font-size: 12px;
+}
+
+.pg-lyrics {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	scrollbar-width: none;
+	mask-image: linear-gradient(transparent, #000 20px calc(100% - 28px), transparent);
+}
+
+.pg-lyrics > * {
+	display: block;
+	width: 100%;
+	margin: 0;
+	padding: 7px 0;
+	border: 0;
+	background: none;
+	color: var(--spice-subtext);
+	font: 600 16px/1.3 var(--encore-title-font-stack);
+	text-align: start;
+	transition: color 0.2s;
+}
+
+.pg-lyrics > button {
+	cursor: pointer;
+}
+
+.pg-lyrics > button {
+	color: color-mix(in srgb, var(--spice-text) 52%, transparent);
+}
+
+.pg-lyrics > .pg-past {
+	color: color-mix(in srgb, var(--spice-text) 28%, transparent);
+}
+
+.pg-lyrics > button:hover {
+	color: var(--spice-text);
+}
+
+.pg-lyrics > [aria-current] {
+	font-size: 18px;
+	font-weight: 800;
+}
+
+.pg-lyrics span {
+	transition: color 0.2s;
+}
+
+.pg-lyrics > [aria-current] .pg-sung {
+	color: var(--spice-button-active);
+}
+
+/* Queue view: the song list takes the lyrics' place. */
+#pg-panel.pg-queue .pg-lyrics {
+	display: none;
+}
+
+#pg-panel.pg-queue section {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	scrollbar-width: none;
+}
+
+#pg-panel header {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+#pg-panel header p {
+	flex: 1;
+	margin: 0;
+	color: var(--spice-subtext);
+}
+
+.pg-bar {
+	display: flex;
+	justify-content: space-between;
+	margin: -4px -4px 0;
+}
+
+#pg-panel header .pg-track {
+	flex: 1;
+	min-width: 0;
+}
+
+.pg-icon {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	color: var(--spice-subtext);
+	cursor: pointer;
+}
+
+.pg-icon:hover {
+	background: rgba(var(--spice-rgb-text), 0.07);
+	color: var(--spice-text);
+}
+
+button.pg-track {
+	width: 100%;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+button.pg-track:hover {
+	background: rgba(var(--spice-rgb-text), 0.07);
+}
+
+/* ---- Device pop-up ---- */
+
+.pg-devices-button {
+	order: 1;
+	margin-inline-end: 8px;
+}
+
+.main-nowPlayingBar-volumeBar {
+	order: 2;
+}
+
+#pg-devices {
+	inset: auto;
+	box-sizing: border-box;
+	width: 230px;
+	max-height: 60vh;
+	margin: 0;
+	padding: 8px;
+	overflow-y: auto;
+	border: 0;
+	border-radius: 16px;
+	background: var(--pg-menu);
+	backdrop-filter: var(--pg-blur);
+	box-shadow: var(--pg-rim), var(--pg-shadow);
+	color: var(--spice-text);
+	font-size: 13px;
+}
+
+#pg-devices > * {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	margin: 0;
+	padding: 7px 10px;
+}
+
+#pg-devices :is(h2, p) {
+	color: var(--spice-subtext);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+#pg-devices p {
+	font-weight: 400;
+}
+
+#pg-devices button {
+	overflow: hidden;
+	border: 0;
+	border-radius: 8px;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+#pg-devices button:hover {
+	background: rgba(var(--spice-rgb-text), 0.07);
+}
+
+#pg-devices button:disabled {
+	opacity: 0.45;
+	cursor: default;
+}
+
+#pg-devices [aria-current] {
+	color: var(--spice-button-active);
+	font-weight: 600;
+}
+
+#pg-devices [aria-current]::after {
+	content: "✓";
+	float: inline-end;
+}
+
+:is(#pg-devices button, .pg-icon, .pg-theme):focus-visible {
+	outline: 2px solid var(--spice-button);
+	outline-offset: -2px;
+}
+
+/* Same size and style as the Home button on the other side of the search box. */
+.pg-theme {
+	-webkit-app-region: no-drag;
+	width: 48px;
+	height: 48px;
+	border: 0;
+	cursor: pointer;
+}
+
+.pg-theme svg {
+	width: 22px;
+	height: 22px;
+}
+
+#pg-panel h2 {
+	margin: 0 0 4px;
+	color: var(--spice-subtext);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+#pg-panel :focus-visible {
+	outline: 2px solid var(--spice-button);
+	outline-offset: -2px;
+	border-radius: 6px;
+}
+
+.Root__main-view {
+	border-radius: var(--pg-radius);
+	box-shadow: var(--pg-shadow);
+}
+
+/* ---- Player: glass pill floating over the page ---- */
+
+.Root__now-playing-bar {
+	grid-area: main-view;
+	align-self: end;
+	justify-self: center;
+	width: min(100% - 32px, 820px);
+	margin: 0 0 16px;
+	padding: 0 12px;
+	/* Artwork shows through here, so secondary text needs more contrast. */
+	--text-subdued: rgba(var(--spice-rgb-text), 0.82);
+	background: var(--pg-glass);
+	backdrop-filter: var(--pg-blur);
+	border-radius: 999px;
+	box-shadow: var(--pg-rim), var(--pg-shadow);
+	container: pg-player / inline-size;
+}
+
+[data-right-sidebar-hidden="true"] .Root__now-playing-bar,
+.Root__top-container:not(:has(.kZoNS_e7FIElxakwzOff, #pg-panel:not([hidden]))) :is(.Root__main-view, .Root__now-playing-bar) {
+	grid-area: main-view / main-view / main-view / right-sidebar;
+}
+
+.main-nowPlayingBar-container {
+	min-width: 0;
+}
+
+/* The controls column never gets narrower than its five buttons, so they can't overlap. */
+.main-nowPlayingBar-nowPlayingBar {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(232px, 1.6fr) minmax(96px, 1fr);
+	gap: 12px;
+	height: 58px;
+}
+
+.main-nowPlayingBar-left,
+.main-nowPlayingBar-center,
+.main-nowPlayingBar-right {
+	width: auto;
+	min-width: 0;
+	max-width: none;
+	padding: 0;
+}
+
+.main-nowPlayingWidget-coverArtContainer {
+	border-radius: 10px;
+	zoom: 0.72;
+}
+
+.player-controls__buttons {
+	gap: 8px;
+	margin-bottom: 0;
+}
+
+@container pg-player (max-width: 660px) {
+	.main-nowPlayingWidget-actionButtonWrapper {
+		display: none;
+	}
+}
+
+@container pg-player (max-width: 540px) {
+	.main-nowPlayingBar-volumeBar {
+		display: none;
+	}
+}
+
+/* Keeps the last rows reachable above the floating player. */
+.main-view-container__scroll-node-child::after {
+	content: "";
+	display: block;
+	height: 92px;
+}
+
+/* ---- Top bar, search, menus ---- */
+
+.Root__globalNav {
+	height: 56px;
+}
+
+.main-globalNav-searchSection,
+.main-globalNav-contentRight,
+.custom-navlinks-scrollable_container {
+	zoom: 0.76;
+}
+
+.main-globalNav-searchContainer {
+	max-width: 480px;
+	min-width: 340px;
+}
+
+.main-globalNav-searchInputContainer .main-topBar-searchBar,
+.Root__globalNav .main-globalNav-navLink {
+	background: var(--pg-glass);
+	box-shadow: var(--pg-rim), 0 1px 4px rgba(var(--spice-rgb-shadow), 0.08);
+}
+
+.main-topBar-background {
+	background: rgba(var(--spice-rgb-main), 0.72) !important;
+	backdrop-filter: var(--pg-blur);
+}
+
+.main-topBar-overlay {
+	background: transparent;
+}
+
+.main-contextMenu-menu {
+	background: var(--pg-menu);
+	backdrop-filter: var(--pg-blur);
+	border-radius: 14px;
+	box-shadow: var(--pg-rim), var(--pg-shadow);
+}
+
+/* ---- Pages: plain background, artwork carries the color ---- */
+
+.main-entityHeader-backgroundColor,
+.main-entityHeader-overlay,
+.main-actionBarBackground-background,
+/* Home header gradient; hashed name from Spotify 1.3.14 */
+.h1AjDPMDbQn9UTUl6owY {
+	background: none !important;
+}
+
+.main-entityHeader-title {
+	letter-spacing: -0.02em;
+}
+
+.main-entityHeader-image,
+.main-entityHeader-imageContainerNew {
+	border-radius: 12px;
+}
+
+.main-entityHeader-shadow {
+	box-shadow: var(--pg-shadow);
+}
+
+.main-card-card {
+	background: transparent;
+}
+
+.main-cardImage-imageWrapper {
+	border-radius: var(--card-image-radius, 12px);
+	box-shadow: var(--pg-shadow);
+}
+
+/* Spotify hardcodes a near-black fade at carousel edges (hashed name from 1.3.14). */
+.VdoAFBSgMkSkMmW0NgAk {
+	--carousel-start-chevron-gradient: var(--spice-main) !important;
+	--carousel-end-chevron-gradient: var(--spice-main) !important;
+}
+
+.view-homeShortcutsGrid-grid {
+	--item-height: 40px !important;
+}
+
+.main-cardImage-image:not(.main-cardImage-circular) {
+	border-radius: 12px;
+}
+
+.view-homeShortcutsGrid-shortcut {
+	background: var(--spice-card);
+	border-radius: 12px;
+	box-shadow: 0 1px 4px rgba(var(--spice-rgb-shadow), 0.08);
+}
+
+.view-homeShortcutsGrid-shortcut:is(:hover, :focus-within, [data-context-menu-open="true"]) {
+	background: var(--spice-highlight);
+}
+
+/* Spotify's 48px button is taller than the 40px tile. */
+.view-homeShortcutsGrid-PlayButtonContainer {
+	zoom: 0.58;
+}
+
+.view-homeShortcutsGrid-shortcut .view-homeShortcutsGrid-PlayButtonContainer .view-homeShortcutsGrid-playButton {
+	box-shadow: none;
+}
+
+.view-homeShortcutsGrid-shortcut .view-homeShortcutsGrid-imageWrapper {
+	box-shadow: none;
+}
+
+.main-trackList-trackListRow {
+	border-radius: 8px;
+}
+
+.main-trackList-trackListRow:hover {
+	background: rgba(var(--spice-rgb-text), 0.05);
+}
+
+.main-trackList-trackListRow.main-trackList-selected,
+.main-trackList-trackListRow.main-trackList-selected:hover {
+	background: rgba(var(--spice-rgb-button), 0.14);
+}
+
+.main-trackList-trackListHeaderStuck.main-trackList-trackListHeader {
+	background: var(--spice-main);
+	box-shadow: none;
+}
+
+/* ---- Minimal: hide what isn't needed to play music ---- */
+
+/* What's New and Friend Activity */
+.main-globalNav-buddyFeed,
+/* Page footer with company links */
+.main-view-container__mh-footer-container,
+/* Lyrics, queue and device buttons: replaced by the right panel and the device pop-up.
+   Hashed names from 1.3.14; if they change, the buttons simply come back. */
+.main-nowPlayingBar-extraControls:has(.pg-devices-button) > :is(.T0S3PqxbMCoTtoGLW96t, .WF0mwFQYuCxBgcVkvEWU, .WF0mwFQYuCxBgcVkvEWU + :not(.main-nowPlayingBar-volumeBar)),
+/* Mini player, full screen and the Now Playing panel button */
+.main-nowPlayingBar-volumeBar ~ :not(.pg-devices-button) {
+	display: none;
+}
+
+/* Collapsed: a strip of covers, the current song first and the queue below. */
+.pg-panel-closed #pg-panel {
+	width: 56px;
+	padding: 10px 8px;
+}
+
+.pg-panel-closed #pg-panel :is(.pg-lyrics, h2, p, .pg-track > div, .pg-bar > :last-child) {
+	display: none;
+}
+
+.pg-panel-closed .pg-bar {
+	justify-content: center;
+	margin: 0;
+}
+
+.pg-panel-closed #pg-panel section {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	scrollbar-width: none;
+}
+
+.pg-panel-closed #pg-panel .pg-track {
+	justify-content: center;
+}
+
+.pg-panel-closed #pg-panel header img {
+	width: 40px;
+	height: 40px;
+}
+
+/* Too narrow for three columns: the open panel floats over the page, above the player. */
+@media (max-width: 899px) {
+	:root:not(.pg-panel-closed) #pg-panel {
+		grid-area: main-view / main-view / main-view / right-sidebar;
+		justify-self: end;
+		z-index: 5;
+		margin-bottom: 84px;
+		background: var(--pg-menu);
+		backdrop-filter: var(--pg-blur);
+	}
+
+	:root:not(.pg-panel-closed) .Root__top-container:not(:has(.kZoNS_e7FIElxakwzOff)) :is(.Root__main-view, .Root__now-playing-bar) {
+		grid-area: main-view / main-view / main-view / right-sidebar;
+	}
+}
+
+@media (prefers-reduced-transparency: reduce) {
+	:root {
+		--pg-glass: var(--spice-card) !important;
+		--pg-menu: var(--spice-card) !important;
+		--pg-blur: none;
+	}
+
+	.main-topBar-background {
+		background: var(--spice-main) !important;
+	}
+}
