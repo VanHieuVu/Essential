@@ -112,14 +112,12 @@
 	--decorative-base: #fff !important;
 }
 
-/* ---- Layout: glass panels on a soft backdrop ---- */
+/* ---- Layout: header and page share one surface, glass panels float on it ---- */
 
+/* Spotify paints parts of its pages in this color, so the backdrop has to stay flat. */
 .Root__top-container {
 	padding-bottom: 0;
-	background:
-		radial-gradient(60% 70% at 0% 100%, rgba(var(--spice-rgb-button), 0.14), transparent 70%),
-		radial-gradient(50% 60% at 100% 0%, rgba(240, 170, 110, 0.16), transparent 70%),
-		var(--spice-sidebar);
+	background: var(--spice-main);
 }
 
 .Root__globalNav {
@@ -132,7 +130,7 @@
 }
 
 .Root__nav-bar {
-	background: var(--pg-glass);
+	background: radial-gradient(120% 45% at 0% 100%, rgba(var(--spice-rgb-button), 0.14), transparent), var(--pg-glass);
 	box-shadow: var(--pg-rim), var(--pg-shadow);
 	overflow: hidden;
 }
@@ -374,7 +372,7 @@
 	min-height: 0;
 	padding: 14px;
 	border-radius: var(--pg-radius);
-	background: var(--pg-glass);
+	background: radial-gradient(120% 45% at 100% 0%, rgba(240, 170, 110, 0.14), transparent), var(--pg-glass);
 	box-shadow: var(--pg-rim), var(--pg-shadow);
 	font-size: 13px;
 }
@@ -653,7 +651,44 @@ button.pg-track:hover {
 
 .Root__main-view {
 	border-radius: var(--pg-radius);
-	box-shadow: var(--pg-shadow);
+}
+
+/* Scrolled content fades out below the header and at the bottom edge. Search pins its filters there (hashed name from 1.3.14). */
+@property --pg-fade {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 0px;
+}
+
+@keyframes pg-fade {
+	to {
+		--pg-fade: 56px;
+	}
+}
+
+.main-view-container__scroll-node:not(:has(.WQqBmT4BARiJmNZ_WLVl)) > [data-overlayscrollbars-viewport] {
+	mask-image: linear-gradient(transparent, #000 var(--pg-fade) calc(100% - 32px), transparent);
+	animation: pg-fade linear both;
+	animation-timeline: scroll(self);
+	animation-range: 0 80px;
+}
+
+/* ---- Scrollbar: a slim line that stays clear of the corners ---- */
+
+.os-theme-spotify.os-scrollbar {
+	--os-size: 10px;
+	--os-padding-perpendicular: 3px;
+	--os-handle-min-size: 40px;
+	--os-handle-perpendicular-size-hover: 150%;
+	--os-handle-perpendicular-size-active: 150%;
+	--os-handle-bg: rgba(var(--spice-rgb-text), 0.2);
+	--os-handle-bg-hover: rgba(var(--spice-rgb-text), 0.4);
+	--os-handle-bg-active: rgba(var(--spice-rgb-text), 0.5);
+}
+
+.Root__main-view .main-view-container__scroll-node > .os-scrollbar-vertical {
+	top: 24px !important;
+	bottom: 24px !important;
 }
 
 /* ---- Player: glass pill floating over the page ---- */
@@ -747,12 +782,16 @@ button.pg-track:hover {
 }
 
 .main-topBar-background {
-	background: rgba(var(--spice-rgb-main), 0.72) !important;
-	backdrop-filter: var(--pg-blur);
+	background: linear-gradient(var(--spice-main) 70%, transparent) !important;
+}
+
+/* The pinned column titles sit right below, so the fade moves under them. */
+.Root__main-view:has(.main-trackList-trackListHeaderStuck) .main-topBar-background {
+	background: var(--spice-main) !important;
 }
 
 .main-topBar-overlay {
-	background: transparent;
+	background: transparent !important;
 }
 
 .main-contextMenu-menu {
@@ -770,6 +809,15 @@ button.pg-track:hover {
 /* Home header gradient; hashed name from Spotify 1.3.14 */
 .h1AjDPMDbQn9UTUl6owY {
 	background: none !important;
+}
+
+/* Home filters: no colored bar behind them, and they scroll away with the page (hashed names from 1.3.14). */
+.w2WpffC3sNc7GAWa4JVW {
+	position: relative !important;
+}
+
+.DaFzhRDyNpM9dr4DBTM9 {
+	display: none;
 }
 
 .main-entityHeader-title {
@@ -846,7 +894,17 @@ button.pg-track:hover {
 
 .main-trackList-trackListHeaderStuck.main-trackList-trackListHeader {
 	background: var(--spice-main);
+	border-bottom-color: transparent;
 	box-shadow: none;
+}
+
+.main-trackList-trackListHeaderStuck.main-trackList-trackListHeader::after {
+	content: "";
+	position: absolute;
+	inset: 100% 0 auto;
+	height: 24px;
+	background: linear-gradient(var(--spice-main), transparent);
+	pointer-events: none;
 }
 
 /* ---- Minimal: hide what isn't needed to play music ---- */
@@ -915,9 +973,5 @@ button.pg-track:hover {
 		--pg-glass: var(--spice-card) !important;
 		--pg-menu: var(--spice-card) !important;
 		--pg-blur: none;
-	}
-
-	.main-topBar-background {
-		background: var(--spice-main) !important;
 	}
 }
