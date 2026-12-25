@@ -1,4 +1,4 @@
-(async function paperGlass() {
+(async function essential() {
 	const root = document.documentElement;
 	root.classList.toggle("pg-dark", localStorage.getItem("pg-dark") === "1");
 
@@ -91,7 +91,7 @@
 					: [el("p", { textContent: "Nothing here yet" })]
 			);
 		} catch (error) {
-			console.error("[PaperGlass]", error);
+			console.error("[Essential]", error);
 			show(`${name} failed`, () => [el("p", { textContent: "Couldn't load" })]);
 		}
 	}
@@ -250,7 +250,7 @@
 			if (synced) lines = parsed;
 			followLyrics();
 		} catch (error) {
-			console.error("[PaperGlass]", error);
+			console.error("[Essential]", error);
 			if (uri === shownUri) message("Couldn't load lyrics");
 		}
 	}
@@ -345,7 +345,7 @@
 				try {
 					await choose();
 				} catch (error) {
-					console.error("[PaperGlass]", error);
+					console.error("[Essential]", error);
 					Spicetify.showNotification(`Couldn't switch to ${name}`, true);
 				}
 			};
@@ -370,7 +370,7 @@
 	}
 	const showDevices = () =>
 		drawDevices().catch((error) => {
-			console.error("[PaperGlass]", error);
+			console.error("[Essential]", error);
 			devices.replaceChildren(el("p", { textContent: "Couldn't load devices" }));
 		});
 	devices.addEventListener("beforetoggle", ({ newState }) => {
@@ -408,7 +408,7 @@
 			drawHearts();
 			await saving;
 		} catch (error) {
-			console.error("[PaperGlass]", error);
+			console.error("[Essential]", error);
 			Spicetify.showNotification("Couldn't update Liked Songs", true);
 		}
 		drawHearts();
@@ -439,7 +439,7 @@
 			heart.ariaLabel = "Liked";
 			heart.title = liked ? "Remove from Liked Songs" : "Add to Liked Songs";
 		}
-		if (unchecked.size) LibraryAPI.contains(...unchecked).then(drawHearts, (error) => console.error("[PaperGlass]", error));
+		if (unchecked.size) LibraryAPI.contains(...unchecked).then(drawHearts, (error) => console.error("[Essential]", error));
 	}
 	LibraryAPI.getEvents().addListener("operation_complete", drawHearts);
 

@@ -1,4 +1,4 @@
-# PaperGlass
+# Essential
 
 A minimal [Spicetify](https://spicetify.app) theme for the Spotify desktop app, inspired by Apple Music, with frosted glass panels.
 
@@ -15,8 +15,8 @@ Built for Spotify 1.3.14 on macOS with Spicetify 2.46.7. Other versions may need
 You need the Spotify desktop app and [Spicetify](https://spicetify.app/docs/getting-started).
 
 ```bash
-git clone https://github.com/VanHieuVu/PaperGlass.git ~/.config/spicetify/Themes/PaperGlass
-spicetify config current_theme PaperGlass color_scheme Paper inject_css 1 replace_colors 1 inject_theme_js 1
+git clone https://github.com/VanHieuVu/Essential.git ~/.config/spicetify/Themes/Essential
+spicetify config current_theme Essential color_scheme Paper inject_css 1 replace_colors 1 inject_theme_js 1
 spicetify backup apply
 ```
 

@@ -1,11 +1,11 @@
 {
-	"name": "PaperGlass",
+	"name": "Essential",
 	"description": "Minimal Apple Music-inspired glass theme with light and dark modes, live lyrics and one-click likes.",
 	"preview": "preview.png",
 	"readme": "README.md",
 	"usercss": "user.css",
 	"schemes": "color.ini",
-	"include": ["https://cdn.jsdelivr.net/gh/VanHieuVu/PaperGlass@main/theme.js"],
+	"include": ["https://cdn.jsdelivr.net/gh/VanHieuVu/Essential@main/theme.js"],
 	"authors": [{ "name": "VanHieuVu", "url": "https://github.com/VanHieuVu" }],
 	"tags": ["light", "dark", "minimal", "glass", "lyrics"]
 }
