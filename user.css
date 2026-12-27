@@ -8,9 +8,9 @@
 	--pg-rim: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.3);
 	--pg-shadow: 0 10px 34px rgba(var(--spice-rgb-shadow), 0.14), 0 1px 3px rgba(var(--spice-rgb-shadow), 0.1);
 	--pg-thumb: #fbf8f2;
-	--encore-body-font-stack: -apple-system, "SF Pro Text", sans-serif !important;
-	--encore-title-font-stack: -apple-system, "SF Pro Display", sans-serif !important;
-	--encore-variable-font-stack: -apple-system, "SF Pro Display", sans-serif !important;
+	--encore-body-font-stack: -apple-system, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", sans-serif !important;
+	--encore-title-font-stack: -apple-system, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", sans-serif !important;
+	--encore-variable-font-stack: -apple-system, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", sans-serif !important;
 }
 
 /* Night palette. The switch in theme.js toggles the class. */
@@ -768,6 +768,29 @@ button.pg-track:hover {
 .main-globalNav-contentRight,
 .custom-navlinks-scrollable_container {
 	zoom: 0.76;
+}
+
+/* Windows draws its window buttons over the top right corner, in a box 135px wide and 64px high. */
+.spotify__os--is-windows .Root__globalNav {
+	height: 64px;
+}
+
+/* Spotify's spacer for that box shrinks with the 0.76 zoom above, so this adds the missing 24%. */
+.spotify__os--is-windows .main-globalNav-contentRight {
+	margin-inline-end: calc((135px * 0.24 - var(--panel-gap)) / 0.76 / (var(--zoom-level, 100) / 100)) !important;
+}
+
+/* The box darkens what is behind it 2.13 times; this evens it out so only the buttons show.
+   shortcut: dark mode only, light colors can't get 2.13 times brighter. */
+.spotify__os--is-windows.pg-dark:not(.fullscreen) .Root__globalNav::after {
+	content: "";
+	position: absolute;
+	top: 0;
+	right: 0;
+	width: calc(135px / (var(--zoom-level, 100) / 100));
+	height: 100%;
+	backdrop-filter: brightness(2.13);
+	pointer-events: none;
 }
 
 .main-globalNav-searchContainer {

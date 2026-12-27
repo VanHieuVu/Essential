@@ -43,6 +43,13 @@ The heart sits next to the song. The headphones open a small list of your speake
 1. Open **Marketplace** in Spotify and go to **Themes**.
 2. Set **Sort by** to **Last Updated** if you don't see Essential.
 3. Open it and click **Install**.
+4. Fully quit Spotify and open it again. Essential only loads completely after a restart.
+
+Still looks the same, or only partly changed? Run this in a terminal, then open Spotify again:
+
+```bash
+spicetify apply
+```
 
 ### By hand (macOS)
 
@@ -81,6 +88,6 @@ It runs inside Spotify and uses your own session to show lyrics, playlists and d
 
 ## Compatibility
 
-Built and used on Spotify 1.3.14 for macOS with Spicetify 2.46.7. Windows, Linux and other Spotify versions are untested.
+Built and used on Spotify 1.3.14 for macOS with Spicetify 2.46.7. The top bar also makes room for the Windows window buttons, but this has only been checked on a test page, not on a real Windows computer. Linux and other Spotify versions are untested.
 
 The pictures show the real theme on a demo page with made-up music. Not affiliated with Spotify or Apple.
