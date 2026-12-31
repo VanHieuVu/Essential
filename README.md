@@ -33,6 +33,20 @@ Collapse either sidebar to a slim strip of covers. Your playlists and the next s
 
 ![Both sidebars collapsed, in light mode](https://raw.githubusercontent.com/VanHieuVu/Essential/main/images/collapsed.png)
 
+## Your colors
+
+Hold the light/dark button at the bottom left. Pick a set, or drag the triangle to choose your own background, sidebars and highlights.
+
+![Video: switching between light and dark, picking a color set and dragging the triangle](https://raw.githubusercontent.com/VanHieuVu/Essential/main/images/colors-demo.webp)
+
+![The color palette and the six color sets](https://raw.githubusercontent.com/VanHieuVu/Essential/main/images/colors.png)
+
+## Your size and glass
+
+Three steps each for the content size, the font size and how clear the glass is.
+
+![The settings pop-up at the bottom left](https://raw.githubusercontent.com/VanHieuVu/Essential/main/images/settings.png)
+
 ## Like and switch devices from the player
 
 The heart sits next to the song. The headphones open a small list of your speakers, headphones and other devices.
