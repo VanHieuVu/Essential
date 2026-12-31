@@ -135,6 +135,11 @@ body {
 	-webkit-app-region: drag;
 }
 
+/* Children inherit "drag", and the search section spans the whole bar: it would cover the buttons on the left. */
+.Root__globalNav > * {
+	-webkit-app-region: initial; /* "none" would mean "no-drag" */
+}
+
 .Root__globalNav :is(a, button, input, form, [role="button"], .main-globalNav-navLink) {
 	-webkit-app-region: no-drag;
 }
