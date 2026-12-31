@@ -11,6 +11,7 @@
 - **Live lyrics:** always beside your music, highlighted as the song plays.
 - **A tidy library:** your playlists, liked playlists and podcasts in one simple list.
 - **A floating glass player:** only the controls you use.
+- **Three sizes:** Small, Normal or Large.
 
 ## A quieter home
 
@@ -20,13 +21,13 @@ Pages fade softly into the top bar, and the clutter around them is gone: no colo
 
 ## Library, lyrics and queue
 
-Your library is on the left. On the right, switch between lyrics with the next songs and the full queue. Click a lyric line to jump to it, or a song to play it.
+Your library is on the left. On the right, switch between lyrics with the next songs and the full queue. Click a lyric line to jump to it, or a song to play it. Drag the songs up and down to change what plays next. You can arrange your playlists and podcasts the same way.
 
 ![The library, the lyrics panel and the queue](https://raw.githubusercontent.com/VanHieuVu/Essential/main/images/panels.png)
 
 ## More room when you want it
 
-Collapse either sidebar to a slim strip of covers. Your playlists and the next songs stay one click away.
+Collapse either sidebar to a slim strip of covers. Your playlists and the next songs stay one click away. Or drag the inner edge of a sidebar to make it wider or narrower, and double-click the edge to reset it. Drag it small enough and it becomes the strip.
 
 ![Both sidebars collapsed, in light mode](https://raw.githubusercontent.com/VanHieuVu/Essential/main/images/collapsed.png)
 
@@ -70,6 +71,18 @@ If macOS blocks the last step, allow your terminal app under **System Settings >
 
 Right-click the song and choose **Add to playlist**.
 
+### Everything is too small or too big. Can I change it?
+
+Click your profile picture, then **Interface size**, and choose Small, Normal or Large. This changes the top bar, both sidebars and the player. To make the pages in the middle bigger too, use Spotify's own zoom.
+
+### Where did the lyrics or shuffle go?
+
+When there is little room, in a small window or zoomed in, Essential shrinks both sidebars to covers first. Then it hides shuffle and repeat. If it gets really tight, the volume becomes just an icon: click it to mute, or scroll on it to change the volume. The button at the top of each sidebar opens it again.
+
+### Does arranging my playlists change them in Spotify?
+
+No. Your order is saved on this computer, inside the theme. It doesn't change your account or your other devices. New playlists appear at the top.
+
 ### Spotify updated and the theme is gone or looks wrong.
 
 Run "spicetify backup apply" in your terminal. If it still looks wrong, [open an issue](https://github.com/VanHieuVu/Essential/issues) with a screenshot and your Spotify version.
@@ -84,10 +97,10 @@ Spotify only shares when each line starts, so the timing of the words inside a l
 
 ### What does the script do?
 
-It runs inside Spotify and uses your own session to show lyrics, playlists and devices, and to update your Liked Songs. It sends nothing anywhere else.
+It runs inside Spotify and uses your own session to show lyrics, playlists and devices, and to update your queue and Liked Songs. It sends nothing anywhere else.
 
 ## Compatibility
 
-Built and used on Spotify 1.3.14 for macOS with Spicetify 2.46.7. The top bar also makes room for the Windows window buttons, but this has only been checked on a test page, not on a real Windows computer. Linux and other Spotify versions are untested.
+Built and used on Spotify 1.3.14 for macOS with Spicetify 2.46.7. People also use it on Windows, but I can only check Windows on a test page. In light mode, the box behind the Windows window buttons stays gray. Linux and other Spotify versions are untested.
 
 The pictures show the real theme on a demo page with made-up music. Not affiliated with Spotify or Apple.

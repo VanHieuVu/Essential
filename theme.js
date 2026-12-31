@@ -2,10 +2,35 @@
 	const root = document.documentElement;
 	root.classList.toggle("pg-dark", localStorage.getItem("pg-dark") === "1");
 
+	const SIZES = { Small: 0.9, Normal: 1, Large: 1.15 };
+	const savedSize = () => (Object.hasOwn(SIZES, localStorage.getItem("pg-size")) ? localStorage.getItem("pg-size") : "Normal");
+	const applySize = () => root.style.setProperty("--pg-size", SIZES[savedSize()]);
+	applySize();
+
 	while (!window.Spicetify?.Platform?.LibraryAPI || !Spicetify.Platform.History) {
 		await new Promise((done) => setTimeout(done, 200));
 	}
 	const { LibraryAPI, History } = Spicetify.Platform;
+
+	// Windows draws its window buttons in a box that ignores Spotify's zoom. Measure the zoom, and make the box as high as our top bar.
+	const fitWindowButtons = async () => {
+		const zoom = outerWidth / innerWidth;
+		if (!(zoom > 0.5 && zoom < 3)) return; // minimized
+		root.style.setProperty("--pg-zoom", zoom);
+		const height = Math.round(64 * zoom);
+		const api = Spicetify.Platform.ControlMessageAPI;
+		try {
+			await (api.setTitlebarHeight ? api.setTitlebarHeight(height) : api._updateUiClient.updateTitlebarHeight({ height }));
+			root.classList.add("pg-window-box");
+		} catch (error) {
+			console.error("[Essential]", error); // the box stays a little darker than the bar
+			root.classList.remove("pg-window-box");
+		}
+	};
+	if (root.classList.contains("spotify__os--is-windows")) {
+		addEventListener("resize", fitWindowButtons);
+		fitWindowButtons();
+	}
 
 	const el = (tag, props, ...children) => {
 		const node = Object.assign(document.createElement(tag), props);
@@ -16,6 +41,68 @@
 	const svg = (paths) =>
 		`<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 	const HEART = '<path d="M8 13.6 2.9 8.5a3.2 3.2 0 0 1 4.6-4.6l.5.5.5-.5a3.2 3.2 0 0 1 4.6 4.6z"/>';
+
+	// Drag the rows of a list up and down, or press Alt with an arrow key. The row moves at once, then `move(row, side, target)` saves it.
+	const sortable = (list, move, redraw) => {
+		let dragged;
+		let redrawAfter = false;
+		const place = (row, side, target) => {
+			target[side](row);
+			move(row, side, target);
+		};
+		const dropPlace = (event) => {
+			const target = event.target.closest('[draggable="true"]');
+			if (!dragged || !target || target === dragged) return;
+			const { top, height } = target.getBoundingClientRect();
+			return { target, side: event.clientY < top + height / 2 ? "before" : "after" };
+		};
+		const markDrop = (spot) => {
+			list.querySelector("[data-drop]")?.removeAttribute("data-drop");
+			if (spot) spot.target.dataset.drop = spot.side;
+		};
+		const on = (type, handler) =>
+			list.addEventListener(type, (event) => {
+				event.stopPropagation(); // Spotify listens for drags on the whole page
+				handler(event);
+			});
+		on("dragstart", (event) => {
+			dragged = event.target.closest('[draggable="true"]');
+			event.dataTransfer.clearData(); // a link would bring its address
+			event.dataTransfer.effectAllowed = "move";
+			event.dataTransfer.setData("application/x-essential-row", dragged.title);
+		});
+		on("dragover", (event) => {
+			const spot = dropPlace(event);
+			if (spot) event.preventDefault(); // allows the drop
+			markDrop(spot);
+		});
+		on("dragleave", () => markDrop());
+		on("drop", (event) => {
+			event.preventDefault();
+			const spot = dropPlace(event);
+			if (spot) place(dragged, spot.side, spot.target);
+		});
+		on("dragend", () => {
+			dragged = undefined;
+			markDrop();
+			if (redrawAfter) redraw();
+			redrawAfter = false;
+		});
+		list.addEventListener("keydown", (event) => {
+			const up = event.key === "ArrowUp";
+			if (!event.altKey || !(up || event.key === "ArrowDown")) return;
+			event.preventDefault();
+			event.stopPropagation();
+			const row = event.target;
+			const target = up ? row.previousElementSibling : row.nextElementSibling;
+			if (!target?.draggable) return;
+			place(row, up ? "before" : "after", target);
+			row.focus();
+		});
+		// Redrawing would take away the row being dragged, so it waits. Returns whether it does.
+		return { wait: () => (redrawAfter = !!dragged?.isConnected) };
+	};
+	const SORT_KEYS = "Alt+ArrowUp Alt+ArrowDown";
 
 	const goTo = (path) => ({
 		href: path,
@@ -53,7 +140,7 @@
 	// The label is hidden when the sidebar is collapsed, so the title names the row too.
 	const shelfItem = (name, path, className, icon, image) => {
 		const cover = el("i", { className: "pg-cover", innerHTML: svg(icon) });
-		if (image) cover.append(el("img", { alt: "", loading: "lazy", src: imageUrl(image), onerror: ({ target }) => target.remove() }));
+		if (image) cover.append(el("img", { alt: "", draggable: false, loading: "lazy", src: imageUrl(image), onerror: ({ target }) => target.remove() }));
 		return el("a", { className, title: name, ...goTo(path) }, cover, el("b", { textContent: name }));
 	};
 
@@ -66,10 +153,22 @@
 	let shownItems;
 	const list = el("div", { className: "pg-list" });
 
+	// Your own order is kept here, per list, and not in your Spotify account. New ones go on top.
+	const orderKey = () => `pg-order-${shelf.label}`;
+	const listSorting = sortable(
+		list,
+		() => localStorage.setItem(orderKey(), JSON.stringify([...list.children].map((row) => row.getAttribute("href")))),
+		() => drawShelf()
+	);
+
 	async function drawShelf() {
 		const { name, kind, keep } = shelf;
+		const path = (item) => `/${kind}/${item.uri.split(":").pop()}`;
+		const saved = JSON.parse(localStorage.getItem(orderKey()) ?? "[]");
+		const position = new Map(saved.map((href, index) => [href, index]));
 		const show = (key, nodes) => {
 			if (name !== shelf.name || key === shownItems) return; // switched while loading, or nothing changed
+			if (listSorting.wait()) return;
 			shownItems = key;
 			list.replaceChildren(...nodes());
 			list.ariaLabel = name;
@@ -77,15 +176,19 @@
 		};
 		try {
 			const items = (await fetchLibrary(kind)).filter(keep);
+			items.sort((a, b) => (position.get(path(a)) ?? -1) - (position.get(path(b)) ?? -1));
 			show(JSON.stringify([name, items.map((item) => [item.uri, item.name, item.images?.[0]?.url])]), () =>
 				items.length
 					? items.map((item) =>
-							shelfItem(
-								item.name,
-								`/${kind}/${item.uri.split(":").pop()}`,
-								"pg-item",
-								'<circle cx="5" cy="12" r="2"/><path d="M7 12V3l6-1v8.5"/><circle cx="11" cy="10.5" r="2"/>',
-								item.images?.[0]?.url
+							Object.assign(
+								shelfItem(
+									item.name,
+									path(item),
+									"pg-item",
+									'<circle cx="5" cy="12" r="2"/><path d="M7 12V3l6-1v8.5"/><circle cx="11" cy="10.5" r="2"/>',
+									item.images?.[0]?.url
+								),
+								{ draggable: true, ariaKeyShortcuts: SORT_KEYS }
 							)
 						)
 					: [el("p", { textContent: "Nothing here yet" })]
@@ -123,20 +226,27 @@
 	list.setAttribute("role", "group");
 
 	// Buttons whose icon and name follow a remembered on/off class.
-	const switchButton = (host, name, className, icon, label, after = () => {}) => {
+	// While the window matches `narrow` the class starts on, and changes aren't remembered.
+	const switchButton = (host, name, className, icon, label, after = () => {}, narrow) => {
 		const button = el("button", { type: "button", className });
-		const draw = () => {
-			const on = host().classList.contains(name);
+		const set = (on) => {
+			host().classList.toggle(name, on);
 			button.innerHTML = svg(icon(on));
 			button.title = button.ariaLabel = label(on);
 		};
-		button.onclick = () => {
-			localStorage.setItem(name, host().classList.toggle(name) ? "1" : "0");
-			draw();
+		const start = () => set(!!narrow?.matches || localStorage.getItem(name) === "1");
+		button.isOn = () => host().classList.contains(name);
+		button.turn = (on) => {
+			if (!narrow?.matches) localStorage.setItem(name, on ? "1" : "0");
+			set(on);
 			after();
 		};
-		host().classList.toggle(name, localStorage.getItem(name) === "1");
-		draw();
+		button.onclick = () => button.turn(!button.isOn());
+		narrow?.addEventListener("change", () => {
+			start();
+			after();
+		});
+		start();
 		return button;
 	};
 
@@ -150,6 +260,9 @@
 				: '<path d="M13.5 9.8A6 6 0 0 1 6.2 2.5a6 6 0 1 0 7.3 7.3z"/>',
 		(dark) => (dark ? "Switch to light theme" : "Switch to dark theme")
 	);
+
+	// Too narrow for open sidebars: both start as strips. Same width as in user.css.
+	const NARROW = matchMedia("(max-width: 1099px)");
 
 	const navBar = el("div", { className: "pg-bar" }, el("h2", { textContent: "Library" }));
 	const nav = el(
@@ -165,9 +278,64 @@
 		"pg-collapsed",
 		"pg-icon",
 		() => '<rect x="1.5" y="2.5" width="13" height="11" rx="2.5"/><path d="M6 2.5v11"/>',
-		(collapsed) => (collapsed ? "Expand sidebar" : "Collapse sidebar")
+		(collapsed) => (collapsed ? "Expand sidebar" : "Collapse sidebar"),
+		undefined,
+		NARROW
 	);
 	navBar.append(sidebarButton);
+
+	// The inner edge of a sidebar. `towards` is 1 when dragging right makes it wider, -1 when left does.
+	// Dragged smaller than 140px it becomes the strip of covers (`strip` is its button), and the strip can be dragged open.
+	// Widths are kept without the zoom of the chosen size; user.css sets the limits.
+	const resizeEdge = (name, label, bar, towards, strip) => {
+		const edge = el("div", { className: "pg-resize", tabIndex: 0, title: "Drag to resize, double-click to reset", ariaLabel: label, ariaOrientation: "vertical" });
+		edge.setAttribute("role", "separator");
+		const size = () => SIZES[savedSize()];
+		const width = () => Math.round(bar().getBoundingClientRect().width / size());
+		const set = (value) => {
+			root.style.setProperty(`--${name}`, `${value}px`);
+			edge.ariaValueNow = width();
+		};
+		const save = () => {
+			set(width()); // what fits, not how far the mouse went
+			localStorage.setItem(name, width());
+		};
+		const direction = () => (document.dir === "rtl" ? -towards : towards);
+		edge.onmousedown = (event) => event.preventDefault(); // or the browser drags the playlist next to it
+		edge.onpointerdown = (event) => {
+			if (event.button) return;
+			edge.setPointerCapture(event.pointerId);
+			const from = event.clientX;
+			const start = width();
+			const before = root.style.getPropertyValue(`--${name}`);
+			edge.onpointermove = ({ clientX }) => {
+				const wanted = start + ((clientX - from) * direction()) / size();
+				if (wanted < 140 !== strip.isOn()) strip.turn(wanted < 140);
+				if (!strip.isOn()) set(wanted);
+			};
+			edge.onlostpointercapture = () => {
+				edge.onpointermove = null;
+				if (strip.isOn()) root.style.setProperty(`--${name}`, before); // opens at its last width
+				else if (width() !== start) save();
+			};
+		};
+		edge.onfocus = () => (edge.ariaValueNow = width());
+		edge.ondblclick = () => {
+			root.style.removeProperty(`--${name}`);
+			localStorage.removeItem(name);
+		};
+		edge.onkeydown = (event) => {
+			const step = { ArrowRight: 16, ArrowLeft: -16 }[event.key];
+			if (!step || strip.isOn()) return;
+			event.preventDefault();
+			event.stopPropagation(); // or Spotify skips in the song
+			set(width() + step * direction());
+			save();
+		};
+		if (Number(localStorage.getItem(name))) root.style.setProperty(`--${name}`, `${Number(localStorage.getItem(name))}px`);
+		return edge;
+	};
+	nav.append(resizeEdge("pg-nav-width", "Library width", () => nav.parentElement, 1, sidebarButton));
 
 	const now = el("header");
 	const lyrics = el("div", { className: "pg-lyrics", tabIndex: 0, ariaLabel: "Lyrics" });
@@ -193,6 +361,7 @@
 			{ className: "pg-track", ...props },
 			el("img", {
 				alt: "",
+				draggable: false, // so a drag takes the whole row
 				src: imageUrl(item.images?.[0]?.url ?? item.album?.images?.[0]?.url),
 			}),
 			el(
@@ -278,8 +447,24 @@
 		trackRow(item, {
 			type: "button",
 			title: item.name,
+			item,
+			draggable: true,
+			ariaKeyShortcuts: SORT_KEYS,
 			onclick: () => Spicetify.Player.origin.skipToNext({ uri: item.uri, uid: item.uid }),
 		});
+
+	// `side` is "before" or "after".
+	async function moveSong(row, side, target) {
+		const id = ({ item: { uri, uid } }) => ({ uri, uid });
+		try {
+			await Spicetify.Player.origin.reorderQueue([id(row)], { [side]: id(target) });
+		} catch (error) {
+			console.error("[Essential]", error);
+			Spicetify.showNotification("Couldn't move the song", true);
+			drawPanel();
+		}
+	}
+	const songSorting = sortable(next, moveSong, () => drawPanel());
 
 	// Read Spotify's own state: Spicetify.Player.data can fill in late without a songchange event.
 	const nowPlaying = () => Spicetify.Player?.origin?._state?.item;
@@ -290,9 +475,11 @@
 		"pg-icon",
 		() => '<rect x="1.5" y="2.5" width="13" height="11" rx="2.5"/><path d="M10 2.5v11"/>',
 		(closed) => (closed ? "Expand lyrics and queue" : "Collapse to queue covers"),
-		() => drawPanel()
+		() => drawPanel(),
+		NARROW
 	);
 	panel.prepend(el("div", { className: "pg-bar" }, panelButton, lyricsButton));
+	panel.append(resizeEdge("pg-panel-width", "Lyrics and queue width", () => panel, -1, panelButton));
 
 	function drawPanel() {
 		panel.hidden = false;
@@ -311,9 +498,12 @@
 			now.replaceChildren(trackRow(item));
 			loadLyrics(item);
 		}
+		if (songSorting.wait()) return;
+		const focused = document.activeElement?.item?.uid;
 		const { queued = [], nextUp = [] } = Spicetify.Player.origin.getQueue() ?? {};
 		const upcoming = [...queued, ...nextUp].filter(({ name }) => name).slice(0, showsQueue() || root.classList.contains("pg-panel-closed") ? 50 : 4);
 		next.replaceChildren(...(upcoming.length ? [el("h2", { textContent: "Up next" }), ...upcoming.map(playable)] : []));
+		if (focused) [...next.children].find((row) => row.item?.uid === focused)?.focus({ preventScroll: true });
 	}
 
 	const devices = el("div", { id: "pg-devices", popover: "auto", ariaLabel: "Play on" });
@@ -383,7 +573,9 @@
 	});
 
 	// Spotify's + opens the playlist picker once a song is in any playlist. A heart takes its place: one click, Liked Songs only.
-	const SAVE_BUTTONS = ".main-trackList-curationButton, .main-nowPlayingWidget-actionButtonWrapper button[aria-checked]";
+	// The player's class names differ between Spotify versions, so there are a few to try.
+	const PLAYER_SONG = '.main-nowPlayingWidget-actionButtonWrapper, .main-nowPlayingBar-left, [data-testid="now-playing-widget"]';
+	const SAVE_BUTTONS = `.main-trackList-curationButton, :is(${PLAYER_SONG}) button[aria-checked]`;
 
 	// Rows don't carry their song in the page, so read it from React. React keeps two copies of each node; only the live one is current.
 	const liveFiber = (fiber) => {
@@ -395,7 +587,7 @@
 	const songOf = (button) => {
 		let fiber = button[Object.keys(button).find((key) => key.startsWith("__reactFiber$"))];
 		while (fiber && typeof fiber.memoizedProps?.uri !== "string") fiber = fiber.return;
-		const uri = fiber && liveFiber(fiber)?.memoizedProps.uri;
+		const uri = (fiber && liveFiber(fiber)?.memoizedProps.uri) ?? (button.closest(PLAYER_SONG) && nowPlaying()?.uri);
 		return uri?.startsWith("spotify:track:") ? uri : undefined;
 	};
 
@@ -470,6 +662,17 @@
 	});
 	drawShelf();
 	markActive();
+
+	// Profile menu > Interface size
+	const sizeItems = Object.keys(SIZES).map(
+		(name) =>
+			new Spicetify.Menu.Item(name, name === savedSize(), () => {
+				localStorage.setItem("pg-size", name);
+				applySize();
+				for (const item of sizeItems) item.setState(item.children === name);
+			})
+	);
+	new Spicetify.Menu.SubMenu("Interface size", sizeItems).register();
 
 	while (!Spicetify.Player?.origin?._events || !Spicetify.CosmosAsync) {
 		await new Promise((done) => setTimeout(done, 200));
