@@ -6,12 +6,14 @@
 
 ## What you get
 
-- **Light and dark mode:** switch any time with the button next to search.
+- **Light and dark mode:** click the sun or moon at the bottom left to switch. Hold it to choose your colors.
 - **One-click like:** the heart saves a song straight to Liked Songs. No playlist picker.
 - **Live lyrics:** always beside your music, highlighted as the song plays.
 - **A tidy library:** your playlists, liked playlists and podcasts in one simple list.
 - **A floating glass player:** only the controls you use.
-- **Three sizes:** Small, Normal or Large.
+- **Your size:** three steps each for content size, font size and how clear the glass is.
+- **A clean top bar:** your profile, Marketplace and the settings sit at the bottom left.
+- **Your colors:** six sets that go together, or drag the triangle in the palette to make your own.
 
 ## A quieter home
 
@@ -73,7 +75,15 @@ Right-click the song and choose **Add to playlist**.
 
 ### Everything is too small or too big. Can I change it?
 
-Click your profile picture, then **Interface size**, and choose Small, Normal or Large. This changes the top bar, both sidebars and the player. To make the pages in the middle bigger too, use Spotify's own zoom.
+Click the settings button at the bottom left. Each setting has three choices, and the middle one is the normal look. **Content size** changes the top bar, both sidebars and the player. **Font size** changes the text everywhere. **Glass** sets how much shines through the player, sidebars and pop-ups. To make the covers and pages in the middle bigger too, use Spotify's own zoom.
+
+### Can I change the colors?
+
+Yes. Hold the light/dark button at the bottom left, or right-click it. Pick one of six sets: Black, Dark blue or Green for dark mode, and Paper, Light blue or Rose for light mode.
+
+To make your own, drag the three points of the triangle: background, sidebars and highlights. Around the palette the color changes, and towards the edge it gets stronger. If a color would make text hard to read, Essential adjusts it a little.
+
+Light and dark mode each remember their own colors. Click a set again to go back to its recommended colors.
 
 ### Where did the lyrics or shuffle go?
 
@@ -103,4 +113,4 @@ It runs inside Spotify and uses your own session to show lyrics, playlists and d
 
 Built and used on Spotify 1.3.14 for macOS with Spicetify 2.46.7. People also use it on Windows, but I can only check Windows on a test page. In light mode, the box behind the Windows window buttons stays gray. Linux and other Spotify versions are untested.
 
-The pictures show the real theme on a demo page with made-up music. Not affiliated with Spotify or Apple.
+The pictures show the real theme on a demo page with made-up music. Not affiliated with Spotify or Apple. Dark blue and Light blue use the Mocha and Latte colors from [Catppuccin](https://github.com/catppuccin/catppuccin) ([MIT license](https://github.com/VanHieuVu/Essential/blob/main/LICENSE-catppuccin)).

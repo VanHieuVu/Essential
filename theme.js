@@ -2,10 +2,110 @@
 	const root = document.documentElement;
 	root.classList.toggle("pg-dark", localStorage.getItem("pg-dark") === "1");
 
-	const SIZES = { Small: 0.9, Normal: 1, Large: 1.15 };
-	const savedSize = () => (Object.hasOwn(SIZES, localStorage.getItem("pg-size")) ? localStorage.getItem("pg-size") : "Normal");
-	const applySize = () => root.style.setProperty("--pg-size", SIZES[savedSize()]);
-	applySize();
+	// Three choices each in the settings pop-up. The middle one is the normal look, the others are the same step away.
+	const SETTINGS = [
+		{ key: "pg-size", label: "Content size", choices: { Small: 0.85, Normal: 1, Large: 1.15 } },
+		{ key: "pg-font", label: "Font size", choices: { Small: 0.85, Normal: 1, Large: 1.15 } },
+		{ key: "pg-glass", label: "Glass", choices: { Solid: 0.75, Normal: 0.5, Clear: 0.25 } }, // how much of its own color it keeps
+	];
+	const chosen = (key) => {
+		const saved = localStorage.getItem(key);
+		return Object.hasOwn(SETTINGS.find((option) => option.key === key).choices, saved) ? saved : "Normal";
+	};
+	const setting = (key) => SETTINGS.find((option) => option.key === key).choices[chosen(key)];
+	const applySettings = () => {
+		root.style.setProperty("--pg-size", setting("pg-size"));
+		root.style.setProperty("--pg-font", setting("pg-font"));
+		root.style.setProperty("--pg-solid", setting("pg-glass"));
+		root.dataset.pgGlass = chosen("pg-glass"); // user.css softens what is behind the glass to match
+	};
+	applySettings();
+
+	// Color sets: a background with sidebars and highlights that suit it.
+	// `fill` is the button color where it differs from the accent. The blue sets are Catppuccin Mocha and Latte.
+	const PALETTES = [
+		{ name: "Black", dark: true, main: "#1c1a18", side: "#2b2724", accent: "#ea8570", fill: "#c24a35", text: "#ece5db", subtext: "#aca398" },
+		{ name: "Dark blue", dark: true, main: "#1e1e2e", side: "#313244", accent: "#cba6f7", text: "#cdd6f4", subtext: "#a6adc8" },
+		{ name: "Green", dark: true, main: "#18201b", side: "#27322b", accent: "#e0b566", text: "#e3ebe2", subtext: "#a3b3a5" },
+		{ name: "Paper", dark: false, main: "#e6dfd4", side: "#efe9df", accent: "#9a3220", fill: "#b5402b", text: "#2a2622", subtext: "#5a534a" },
+		{ name: "Light blue", dark: false, main: "#eff1f5", side: "#e6e9ef", accent: "#8839ef", text: "#4c4f69", subtext: "#5c5f77" },
+		{ name: "Rose", dark: false, main: "#ecdfdf", side: "#f6ecec", accent: "#9c3a5c", text: "#33262a", subtext: "#66545a" },
+	];
+	const channels = (color) => [1, 3, 5].map((at) => parseInt(color.slice(at, at + 2), 16));
+	const toHex = (values) => `#${values.map((v) => Math.round(Math.min(255, Math.max(0, v))).toString(16).padStart(2, "0")).join("")}`;
+	const mix = (color, other, share) => toHex(channels(color).map((v, i) => v + (channels(other)[i] - v) * share));
+	const contrast = (a, b) => {
+		const [low, high] = [a, b]
+			.map((color) => {
+				const [red, green, blue] = channels(color).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+				return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+			})
+			.sort((x, y) => x - y);
+		return (high + 0.05) / (low + 0.05);
+	};
+	// Moves a color towards another one until it is readable.
+	const nudge = (color, towards, readable) => {
+		let result = color;
+		for (let share = 0.05; share <= 1 && !readable(result); share += 0.05) result = mix(color, towards, share);
+		return result;
+	};
+
+	// One choice for light and one for dark, so the light/dark button switches between them: { name, main, side, accent }.
+	const colorChoice = (() => {
+		try {
+			return JSON.parse(localStorage.getItem("pg-colors")) ?? {};
+		} catch {
+			return {};
+		}
+	})();
+	const mode = () => (root.classList.contains("pg-dark") ? "dark" : "light");
+	const currentPalette = () => {
+		const sets = PALETTES.filter(({ dark }) => dark === (mode() === "dark"));
+		return sets.find(({ name }) => name === colorChoice[mode()]?.name) ?? sets[0];
+	};
+	let colorVars = [];
+	function applyColors() {
+		for (const name of colorVars) root.style.removeProperty(name);
+		colorVars = [];
+		const palette = currentPalette();
+		const { main: pickedMain, side: pickedSide, accent: pickedAccent } = colorChoice[mode()] ?? {};
+		// Black and Paper are the colors in color.ini and user.css.
+		if (!pickedMain && !pickedSide && !pickedAccent && ["Black", "Paper"].includes(palette.name)) return;
+
+		const { dark, text, subtext } = palette;
+		const main = nudge(pickedMain ?? palette.main, dark ? "#000000" : "#ffffff", (color) => contrast(text, color) >= 7 && contrast(subtext, color) >= 4.5);
+		const side = nudge(pickedSide ?? palette.side, main, (color) => contrast(text, color) >= 6 && contrast(subtext, color) >= 4.5);
+		const accent = pickedAccent ?? palette.accent;
+		const fill = pickedAccent ?? palette.fill ?? accent;
+		const onFill = contrast("#ffffff", fill) >= 4.5 ? "#ffffff" : "#16151a";
+		const bright = nudge(accent, dark ? "#ffffff" : "#000000", (color) => contrast(color, side) >= 4.5 && contrast(color, main) >= 4.5);
+		const set = (name, value) => {
+			root.style.setProperty(name, value);
+			colorVars.push(name);
+		};
+		const spice = {
+			text, subtext, main, "selected-row": subtext, "main-elevated": side, player: side, card: side,
+			sidebar: mix(main, "#000000", dark ? 0.25 : 0.05), shadow: dark ? "#000000" : text,
+			highlight: mix(main, text, 0.05), "highlight-elevated": mix(main, text, 0.1), "tab-active": mix(main, text, 0.14),
+			"button-disabled": mix(main, text, 0.22), misc: mix(main, text, 0.55),
+			button: fill, notification: fill, "button-active": bright,
+		};
+		for (const [name, value] of Object.entries(spice)) {
+			set(`--spice-${name}`, value);
+			set(`--spice-rgb-${name}`, channels(value).join());
+		}
+		// The glass lets the background through, so it starts stronger to end up as the chosen color.
+		const opacity = setting("pg-glass");
+		const glass = toHex(channels(side).map((v, i) => (v - channels(main)[i] * (1 - opacity)) / opacity));
+		set("--pg-glass", `rgba(${channels(glass)}, ${opacity})`);
+		set("--pg-menu", `rgba(${channels(side)}, var(--pg-menu-solid))`);
+		set("--pg-thumb", dark ? mix(side, text, 0.2) : mix(side, "#ffffff", 0.7));
+		set("--pg-glow", channels(accent).join());
+		set("--pg-on-accent", onFill);
+		set("--pg-liked-from", fill);
+		set("--pg-liked-to", mix(fill, onFill === "#ffffff" ? "#000000" : "#ffffff", 0.3));
+	}
+	applyColors();
 
 	while (!window.Spicetify?.Platform?.LibraryAPI || !Spicetify.Platform.History) {
 		await new Promise((done) => setTimeout(done, 200));
@@ -199,30 +299,33 @@
 		}
 	}
 
-	const shelfSwitch = el(
-		"div",
-		{ className: "pg-switch", ariaLabel: "Show" },
-		...SHELVES.map((option) =>
-			el(
-				"label",
-				{ title: option.name },
-				el("input", {
-					type: "radio",
-					name: "pg-shelf",
-					ariaLabel: option.name,
-					checked: option === shelf,
-					onchange: () => {
-						shelf = option;
-						localStorage.setItem("pg-shelf", option.label);
-						list.scrollTop = 0;
-						drawShelf();
-					},
-				}),
-				el("span", { textContent: option.label })
+	// A row of choices to click: { title, content, checked, choose }.
+	const switchOf = (name, label, options) => {
+		const row = el(
+			"div",
+			{ className: "pg-switch", ariaLabel: label },
+			...options.map(({ title, content, checked, choose }) =>
+				el("label", { title }, el("input", { type: "radio", name, ariaLabel: title, checked, onchange: choose }), el("span", {}, content))
 			)
-		)
+		);
+		row.setAttribute("role", "radiogroup");
+		return row;
+	};
+	const shelfSwitch = switchOf(
+		"pg-shelf",
+		"Show",
+		SHELVES.map((option) => ({
+			title: option.name,
+			content: option.label,
+			checked: option === shelf,
+			choose: () => {
+				shelf = option;
+				localStorage.setItem("pg-shelf", option.label);
+				list.scrollTop = 0;
+				drawShelf();
+			},
+		}))
 	);
-	shelfSwitch.setAttribute("role", "radiogroup");
 	list.setAttribute("role", "group");
 
 	// Buttons whose icon and name follow a remembered on/off class.
@@ -253,16 +356,272 @@
 	const themeButton = switchButton(
 		() => root,
 		"pg-dark",
-		"main-globalNav-navLink pg-theme",
+		"pg-icon pg-theme",
 		(dark) =>
 			dark
 				? '<circle cx="8" cy="8" r="3"/><path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1.1 1.1M11.9 11.9 13 13M13 3l-1.1 1.1M4.1 11.9 3 13"/>'
 				: '<path d="M13.5 9.8A6 6 0 0 1 6.2 2.5a6 6 0 1 0 7.3 7.3z"/>',
-		(dark) => (dark ? "Switch to light theme" : "Switch to dark theme")
+		(dark) => (dark ? "Switch to light. Hold for colors" : "Switch to dark. Hold for colors"),
+		() => {
+			applyColors();
+			drawColors();
+		}
 	);
+
+	// Colors: click the light/dark button to switch, hold or right-click it to open them.
+	// The round palette has a third for each part of the window, with only the shades that suit it.
+	// Around the center goes the hue, with red in the middle of each third (`at`). Outwards it gets stronger.
+	const PARTS = [
+		{ part: "main", label: "Background", at: -90, dark: { light: 10, most: 45 }, light: { light: 90, most: 55 } },
+		{ part: "side", label: "Sidebars", at: 150, dark: { light: 17, most: 38 }, light: { light: 95, most: 70 } },
+		{ part: "accent", label: "Highlights", at: 30, dark: { light: 72, most: 100 }, light: { light: 36, most: 85 } },
+	];
+	const SPREAD = 108; // degrees of each third in use, which leaves a gap between the points
+	const CENTER = 0.3; // no color up to here, so the points never meet
+	const fromHsl = (hue, saturation, light) => {
+		const part = (n) => {
+			const at = (n + hue / 30) % 12;
+			return 255 * (light / 100 - (saturation / 100) * Math.min(light / 100, 1 - light / 100) * Math.max(-1, Math.min(at - 3, 9 - at, 1)));
+		};
+		return [part(0), part(8), part(4)];
+	};
+	const toHsl = (color) => {
+		const [red, green, blue] = channels(color).map((v) => v / 255);
+		const high = Math.max(red, green, blue);
+		const range = high - Math.min(red, green, blue);
+		const light = high - range / 2;
+		if (!range) return { hue: 0, saturation: 0 };
+		const sector = high === red ? ((green - blue) / range + 6) % 6 : high === green ? (blue - red) / range + 2 : (red - green) / range + 4;
+		return { hue: sector * 60, saturation: (100 * range) / (1 - Math.abs(2 * light - 1)) };
+	};
+	const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+	const shade = (part, hue, strength) => fromHsl(hue, strength * part[mode()].most, part[mode()].light);
+	// Where a point of the palette lies, with x and y from -1 to 1.
+	const readPoint = (part, x, y) => {
+		const turn = ((Math.atan2(y, x) * 180) / Math.PI - part.at + 540) % 360 - 180;
+		return { hue: (clamp((turn / SPREAD) * 360, -180, 179) + 360) % 360, strength: clamp((Math.hypot(x, y) - CENTER) / (1 - CENTER), 0, 1) };
+	};
+	const placePoint = (part, { hue, strength }) => {
+		const angle = ((part.at + ((((hue + 180) % 360) - 180) / 360) * SPREAD) * Math.PI) / 180;
+		const distance = CENTER + strength * (1 - CENTER);
+		return [Math.cos(angle) * distance, Math.sin(angle) * distance];
+	};
+	const partAt = (x, y) =>
+		PARTS.reduce((best, part) => {
+			const near = ({ at }) => Math.cos(Math.atan2(y, x) - (at * Math.PI) / 180);
+			return near(part) > near(best) ? part : best;
+		});
+
+	const saveColors = (choice) => {
+		colorChoice[mode()] = choice;
+		localStorage.setItem("pg-colors", JSON.stringify(colorChoice));
+		applyColors();
+		drawColors();
+	};
+	const spots = {}; // part: { hue, strength }
+	const move = (part, spot) => {
+		spots[part.part] = spot; // a gray keeps its place
+		saveColors({ ...colorChoice[mode()], name: currentPalette().name, [part.part]: toHex(shade(part, spot.hue, spot.strength)) });
+	};
+
+	const palette = el("canvas", { width: 400, height: 400 });
+	const web = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+	web.setAttribute("viewBox", "-1 -1 2 2");
+	const points = PARTS.map((part) => {
+		const point = el("button", { type: "button", className: "pg-point", title: part.label, ariaLabel: `${part.label} color` });
+		point.setAttribute("role", "slider");
+		point.onkeydown = (event) => {
+			const [hue, strength] = { ArrowRight: [12, 0], ArrowLeft: [-12, 0], ArrowUp: [0, 0.05], ArrowDown: [0, -0.05] }[event.key] ?? [];
+			if (hue === undefined) return;
+			event.preventDefault();
+			event.stopPropagation(); // Spotify uses the arrows too
+			const spot = spots[part.part];
+			move(part, { hue: (spot.hue + hue + 360) % 360, strength: clamp(spot.strength + strength, 0, 1) });
+		};
+		return point;
+	});
+	const wheel = el("div", { className: "pg-wheel" }, palette, web, ...points);
+	wheel.onmousedown = (event) => event.preventDefault(); // keeps the focus on the point
+	wheel.onpointerdown = (event) => {
+		if (event.button) return;
+		event.preventDefault();
+		const { left, top, width } = wheel.getBoundingClientRect();
+		const spot = ({ clientX, clientY }) => [((clientX - left) / width) * 2 - 1, ((clientY - top) / width) * 2 - 1];
+		const part = partAt(...spot(event));
+		const follow = (at) => move(part, readPoint(part, ...spot(at)));
+		points[PARTS.indexOf(part)].focus();
+		wheel.setPointerCapture(event.pointerId);
+		wheel.onpointermove = follow;
+		wheel.onlostpointercapture = () => (wheel.onpointermove = null);
+		if (!event.target.closest(".pg-point")) follow(event); // picking a point up doesn't move it yet
+	};
+
+	const sets = PALETTES.map((set) => {
+		const button = el(
+			"button",
+			{
+				type: "button",
+				className: "pg-set",
+				title: set.name,
+				onclick: () => {
+					if (set.dark !== (mode() === "dark")) themeButton.turn(set.dark);
+					saveColors({ name: set.name });
+				},
+			},
+			el("i"),
+			el("span", { textContent: set.name })
+		);
+		for (const { part } of PARTS) button.style.setProperty(`--${part}`, set[part]);
+		return button;
+	});
+	const colors = el(
+		"div",
+		{ id: "pg-colors", popover: "auto", ariaLabel: "Colors" },
+		el("div", { className: "pg-triad" }, wheel, ...PARTS.map(({ label }) => el("span", { textContent: label }))),
+		el("div", { className: "pg-sets" }, ...sets)
+	);
+	colors.setAttribute("role", "dialog");
+
+	let paintedMode;
+	function drawColors() {
+		if (paintedMode !== mode()) {
+			paintedMode = mode();
+			const size = palette.width;
+			const context = palette.getContext("2d");
+			const image = context.createImageData(size, size);
+			for (let i = 0; i < size * size; i++) {
+				const x = ((i % size) / size) * 2 - 1;
+				const y = (Math.floor(i / size) / size) * 2 - 1;
+				const part = partAt(x, y);
+				const { hue, strength } = readPoint(part, x, y);
+				image.data.set([...shade(part, hue, strength), 255], i * 4);
+			}
+			context.putImageData(image, 0, 0);
+		}
+		const set = currentPalette();
+		const corners = PARTS.map((part, i) => {
+			const color = colorChoice[mode()]?.[part.part] ?? set[part.part];
+			const known = spots[part.part];
+			if (!known || toHex(shade(part, known.hue, known.strength)) !== color) {
+				const { hue, saturation } = toHsl(color);
+				spots[part.part] = { hue, strength: clamp(saturation / part[mode()].most, 0, 1) };
+			}
+			const { hue, strength } = spots[part.part];
+			const [x, y] = placePoint(part, spots[part.part]);
+			points[i].style.cssText = `left:${(x + 1) * 50}%;top:${(y + 1) * 50}%;background:${color}`;
+			points[i].ariaValueNow = Math.round(hue);
+			points[i].ariaValueMin = 0;
+			points[i].ariaValueMax = 359;
+			points[i].ariaValueText = `Hue ${Math.round(hue)}, strength ${Math.round(strength * 100)}%`;
+			return [x, y];
+		});
+		// The spider web: smaller triangles inside, and lines from the middle to the corners and sides.
+		const middle = [0, 1].map((axis) => corners.reduce((sum, corner) => sum + corner[axis], 0) / 3);
+		const inside = (corner, share) => corner.map((v, axis) => middle[axis] + (v - middle[axis]) * share);
+		const halfway = corners.map((corner, i) => corner.map((v, axis) => (v + corners[(i + 1) % 3][axis]) / 2));
+		web.innerHTML =
+			[1, 0.75, 0.5, 0.25].map((share) => `<polygon points="${corners.map((corner) => inside(corner, share)).join(" ")}"/>`).join("") +
+			[...corners, ...halfway].map((end) => `<path d="M${middle}L${end}"/>`).join("");
+		for (const [i, button] of sets.entries()) button.ariaPressed = String(PALETTES[i] === set);
+	}
+
+	// Pop-ups of the buttons at the bottom of the library open above them.
+	const openAbove = (popup, button, draw = () => {}) =>
+		popup.addEventListener("beforetoggle", ({ newState }) => {
+			if (newState !== "open") return;
+			draw();
+			const { left, top } = button.getBoundingClientRect();
+			popup.style.left = `${clamp(left - 8, 8, Math.max(8, innerWidth - 268 * setting("pg-size")))}px`;
+			popup.style.bottom = `${innerHeight - top + 10}px`;
+			popup.style.maxHeight = `${top - 18}px`;
+		});
+	openAbove(colors, themeButton, drawColors);
+	// It counts as this pop-up's button, so letting go after holding doesn't close it.
+	themeButton.popoverTargetElement = colors;
+	let holding;
+	let held = false;
+	themeButton.onpointerdown = (event) => {
+		held = false;
+		if (event.button) return;
+		holding = setTimeout(() => {
+			held = true;
+			colors.showPopover();
+		}, 350);
+	};
+	themeButton.onpointerup = themeButton.onpointerleave = () => clearTimeout(holding);
+	themeButton.onclick = (event) => {
+		event.preventDefault(); // or the click opens the pop-up as well
+		if (!held) themeButton.turn(!themeButton.isOn());
+		held = false;
+	};
+	themeButton.oncontextmenu = (event) => {
+		event.preventDefault();
+		event.stopPropagation();
+		colors.showPopover();
+	};
+	themeButton.onkeydown = (event) => {
+		if (event.key !== "ArrowDown") return;
+		event.preventDefault();
+		event.stopPropagation();
+		colors.showPopover();
+		points[0].focus();
+	};
 
 	// Too narrow for open sidebars: both start as strips. Same width as in user.css.
 	const NARROW = matchMedia("(max-width: 1099px)");
+
+	// Settings: every choice is shown as a small sample of itself.
+	const samples = {
+		"pg-size": () => [el("i"), el("i")], // a cover with its title
+		"pg-font": () => ["Aa"],
+		"pg-glass": () => [el("i")], // glass on a colorful cover
+	};
+	const settings = el(
+		"div",
+		{ id: "pg-settings", popover: "auto", ariaLabel: "Settings" },
+		...SETTINGS.flatMap(({ key, label, choices }) => [
+			el("h2", { textContent: label }),
+			switchOf(
+				key,
+				label,
+				Object.entries(choices).map(([name, value]) => {
+					const content = el("b", { className: `pg-sample ${key}` }, ...samples[key]());
+					content.style.setProperty("--value", value);
+					return {
+						title: name,
+						content,
+						checked: name === chosen(key),
+						choose: () => {
+							localStorage.setItem(key, name);
+							applySettings();
+							applyColors();
+						},
+					};
+				})
+			),
+		])
+	);
+	settings.setAttribute("role", "dialog");
+	const settingsButton = el("button", {
+		type: "button",
+		className: "pg-icon",
+		title: "Size, font and glass",
+		ariaLabel: "Size, font and glass",
+		innerHTML: svg('<path d="M1.5 4.5H8M12 4.5h2.5M1.5 11.500H4M8 11.500h6.500"/><circle cx="10" cy="4.500" r="1.900"/><circle cx="6" cy="11.500" r="1.900"/>'),
+		popoverTargetElement: settings,
+	});
+	openAbove(settings, settingsButton);
+
+	// The profile picture and the buttons of custom apps such as Marketplace stay where Spotify put them in the page;
+	// user.css shows them on top of these two empty spots.
+	const footer = el(
+		"div",
+		{ className: "pg-footer" },
+		el("i", { className: "pg-spot-profile" }),
+		el("i", { className: "pg-spot-apps" }),
+		themeButton,
+		settingsButton
+	);
 
 	const navBar = el("div", { className: "pg-bar" }, el("h2", { textContent: "Library" }));
 	const nav = el(
@@ -271,7 +630,8 @@
 		navBar,
 		shelfItem("Liked Songs", "/collection/tracks", "pg-item pg-liked", HEART),
 		shelfSwitch,
-		list
+		list,
+		footer
 	);
 	const sidebarButton = switchButton(
 		() => nav,
@@ -290,7 +650,7 @@
 	const resizeEdge = (name, label, bar, towards, strip) => {
 		const edge = el("div", { className: "pg-resize", tabIndex: 0, title: "Drag to resize, double-click to reset", ariaLabel: label, ariaOrientation: "vertical" });
 		edge.setAttribute("role", "separator");
-		const size = () => SIZES[savedSize()];
+		const size = () => setting("pg-size");
 		const width = () => Math.round(bar().getBoundingClientRect().width / size());
 		const set = (value) => {
 			root.style.setProperty(`--${name}`, `${value}px`);
@@ -641,13 +1001,15 @@
 		for (const [selector, node] of [
 			[".Root__nav-bar", nav],
 			[".Root__top-container", panel],
-			[".main-globalNav-searchContainer", themeButton],
 			[".main-nowPlayingBar-extraControls", devicesButton],
 			[".Root__top-container", devices],
+			[".Root__top-container", colors],
+			[".Root__top-container", settings],
 		]) {
 			const parent = document.querySelector(selector);
 			if (parent && node.parentElement !== parent) parent.append(node);
 		}
+		footer.style.setProperty("--apps", document.querySelectorAll(".custom-navlink").length);
 		drawing ??= requestAnimationFrame(() => {
 			drawing = undefined;
 			drawHearts();
@@ -662,17 +1024,6 @@
 	});
 	drawShelf();
 	markActive();
-
-	// Profile menu > Interface size
-	const sizeItems = Object.keys(SIZES).map(
-		(name) =>
-			new Spicetify.Menu.Item(name, name === savedSize(), () => {
-				localStorage.setItem("pg-size", name);
-				applySize();
-				for (const item of sizeItems) item.setState(item.children === name);
-			})
-	);
-	new Spicetify.Menu.SubMenu("Interface size", sizeItems).register();
 
 	while (!Spicetify.Player?.origin?._events || !Spicetify.CosmosAsync) {
 		await new Promise((done) => setTimeout(done, 200));
