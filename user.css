@@ -1260,14 +1260,41 @@ button.pg-track:hover {
 	box-shadow: var(--pg-rim), var(--pg-shadow);
 }
 
-/* ---- Pages: plain background, artwork carries the color ---- */
+/* ---- Pages: the cover color at the top melts into the page ---- */
 
-.main-entityHeader-backgroundColor,
 .main-entityHeader-overlay,
-.main-actionBarBackground-background,
+[class*="actionBarBackground-background"],
 /* Home header gradient; hashed name from Spotify 1.3.14 */
 .h1AjDPMDbQn9UTUl6owY {
 	background: none !important;
+}
+
+/* One layer in the cover color, reaching well below the header. The stops follow an S-curve, so it has no visible
+   start or end. Spotify's inline variables are matched because its newer layers have no Spicetify class name. */
+.main-entityHeader-backgroundColor:not(.main-entityHeader-overlay),
+[data-testid="entity-header"] > [style*="--background-base-min-contrast"] {
+	z-index: -1;
+	height: calc(100% + 320px) !important;
+	background-image: none !important;
+	mask-image: linear-gradient(rgba(0, 0, 0, 0.65), rgba(0, 0, 0, 0.614) 10%, rgba(0, 0, 0, 0.522) 20%, rgba(0, 0, 0, 0.400) 30%, rgba(0, 0, 0, 0.273) 40%, rgba(0, 0, 0, 0.163) 50%, rgba(0, 0, 0, 0.081) 60%, rgba(0, 0, 0, 0.030) 70%, rgba(0, 0, 0, 0.007) 80%, rgba(0, 0, 0, 0.001) 90%, transparent);
+	pointer-events: none;
+}
+
+[data-testid="entity-header"] > [style*="--background-base-min-contrast"] {
+	background-color: var(--background-base-min-contrast) !important;
+}
+
+/* Spotify's second fade, and the solid area it sits in, which cut the fade off below the header.
+   Pages with a photo header keep both: the photo scrolls behind that area. */
+.Root__main-view:has([data-testid="entity-header"] > :is(.main-entityHeader-backgroundColor, [style*="--background-base-min-contrast"])) :is(.playlist-playlist-playlistContent, :has(> :is([class*="actionBarBackground-background"], [style*="--background-base-70"]:empty, [style*="--background-base-20"]:empty))),
+.Root__main-view:has([data-testid="entity-header"] > [style*="--background-base-min-contrast"]) :is([style*="--background-base-70"], [style*="--background-base-20"]):empty:not([style*="min-contrast"]) {
+	background: none !important;
+}
+
+/* The small text was tinted for Spotify's dark header. */
+[data-testid="entity-header"]:has(> .main-entityHeader-backgroundColor, > [style*="--background-base-min-contrast"]) [style*="--text-subdued"] {
+	--text-base: var(--spice-text) !important;
+	--text-subdued: rgba(var(--spice-rgb-text), 0.9) !important;
 }
 
 /* Home filters: no colored bar behind them, and they scroll away with the page (hashed names from 1.3.14). */
